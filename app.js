@@ -8231,6 +8231,211 @@ Adapt your teaching style and examples to match this student's level and cultura
             voiceName: liveVoice,
             systemInstruction: systemInstruction,
 
+            // Define tools for function calling during live conversation
+            tools: [{
+                functionDeclarations: [
+                    {
+                        name: "generate_quiz",
+                        description: "Generate an interactive quiz with multiple choice questions for the student to practice a topic. Use this when the student asks for a quiz, practice questions, or wants to test their knowledge.",
+                        parameters: {
+                            type: "object",
+                            properties: {
+                                topic: {
+                                    type: "string",
+                                    description: "The topic or subject to quiz on (e.g., 'photosynthesis', 'quadratic equations', 'World War 2')"
+                                },
+                                num_questions: {
+                                    type: "number",
+                                    description: "Number of questions to generate (1-10, default is 5)"
+                                },
+                                difficulty: {
+                                    type: "string",
+                                    enum: ["easy", "medium", "hard"],
+                                    description: "Difficulty level of questions"
+                                }
+                            },
+                            required: ["topic"]
+                        }
+                    },
+                    {
+                        name: "show_student_progress",
+                        description: "Show the student's learning progress, including topics mastered, quiz scores, and overall performance. Use when student asks about their progress or learning journey.",
+                        parameters: {
+                            type: "object",
+                            properties: {
+                                subject: {
+                                    type: "string",
+                                    description: "Optional specific subject to show progress for"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        name: "generate_flashcards",
+                        description: "Create flashcards for the student to study a topic. Use when student asks for flashcards or study cards.",
+                        parameters: {
+                            type: "object",
+                            properties: {
+                                topic: {
+                                    type: "string",
+                                    description: "The topic to create flashcards for"
+                                },
+                                count: {
+                                    type: "number",
+                                    description: "Number of flashcards to generate (3-10, default is 5)"
+                                }
+                            },
+                            required: ["topic"]
+                        }
+                    }
+                ]
+            }],
+
+            // Handle tool calls from the AI
+            onToolCall: async (toolCall) => {
+                console.log('🔧 Tool call received:', toolCall);
+                
+                const responses = [];
+                
+                for (const call of toolCall.functionCalls || []) {
+                    const { name, args, id } = call;
+                    console.log(`🔧 Executing tool: ${name}`, args);
+                    
+                    let result = {};
+                    
+                    try {
+                        switch (name) {
+                            case 'generate_quiz':
+                                // Generate quiz and show overlay
+                                const topic = args.topic || 'general knowledge';
+                                const numQ = Math.min(10, Math.max(1, args.num_questions || 5));
+                                const diff = args.difficulty || 'medium';
+                                
+                                addMessageToChat(`📝 Creating ${numQ} quiz questions on **${topic}**...`, "system");
+                                
+                                try {
+                                    await quizEngine.generateQuiz(
+                                        async (prompt) => {
+                                            const body = {
+                                                contents: [{ role: "user", parts: [{ text: prompt }] }],
+                                                generationConfig: buildGenerationConfig('chat')
+                                            };
+                                            const response = await callGeminiAPI(getModelForTask('chat'), body, false);
+                                            const data = await response.json();
+                                            return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                                        },
+                                        topic,
+                                        topic,
+                                        numQ,
+                                        diff
+                                    );
+                                    
+                                    // Setup quiz overlay
+                                    quizOverlayState = {
+                                        subject: topic,
+                                        topic: topic,
+                                        currentIndex: 0,
+                                        score: 0,
+                                        answers: new Array(quizEngine.currentQuiz.questions.length).fill(null),
+                                        questions: quizEngine.currentQuiz.questions,
+                                        startTime: new Date()
+                                    };
+                                    
+                                    showQuizOverlay();
+                                    
+                                    result = {
+                                        success: true,
+                                        message: `Quiz created with ${numQ} questions on ${topic}. The quiz is now displayed on screen for the student to answer.`,
+                                        questions_count: numQ,
+                                        topic: topic
+                                    };
+                                } catch (quizError) {
+                                    console.error('Quiz generation error:', quizError);
+                                    result = { success: false, error: 'Failed to generate quiz. Please try again.' };
+                                }
+                                break;
+                                
+                            case 'show_student_progress':
+                                // Get student progress
+                                const profile = loadStudentProfile();
+                                const stats = progressTracker.getStatistics();
+                                
+                                result = {
+                                    success: true,
+                                    student_name: profile?.studentName || 'Student',
+                                    level: profile?.levelName || 'Not set',
+                                    subjects: profile?.subjects || [],
+                                    topics_mastered: stats?.topicsMastered || 0,
+                                    total_quizzes: stats?.quizzesCompleted || 0,
+                                    average_score: stats?.averageScore || 0,
+                                    learning_streak: stats?.currentStreak || 0
+                                };
+                                
+                                addMessageToChat(`📊 **Your Progress:**\n- Topics Mastered: ${result.topics_mastered}\n- Quizzes Completed: ${result.total_quizzes}\n- Average Score: ${result.average_score}%`, "teacher");
+                                break;
+                                
+                            case 'generate_flashcards':
+                                const flashTopic = args.topic || 'general';
+                                const flashCount = Math.min(10, Math.max(3, args.count || 5));
+                                
+                                addMessageToChat(`🃏 Creating ${flashCount} flashcards on **${flashTopic}**...`, "system");
+                                
+                                // Generate flashcards via AI
+                                try {
+                                    const flashPrompt = `Generate ${flashCount} flashcards about "${flashTopic}".
+Return ONLY valid JSON array:
+[{"front": "Question/Term", "back": "Answer/Definition"}]`;
+                                    
+                                    const flashBody = {
+                                        contents: [{ role: "user", parts: [{ text: flashPrompt }] }],
+                                        generationConfig: buildGenerationConfig('chat')
+                                    };
+                                    const flashResponse = await callGeminiAPI(getModelForTask('chat'), flashBody, false);
+                                    const flashData = await flashResponse.json();
+                                    const flashText = flashData.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+                                    const flashMatch = flashText.match(/\[[\s\S]*\]/);
+                                    const flashcards = flashMatch ? JSON.parse(flashMatch[0]) : [];
+                                    
+                                    // Display flashcards in chat
+                                    let flashHtml = `🃏 **Flashcards: ${flashTopic}**\n\n`;
+                                    flashcards.forEach((card, i) => {
+                                        flashHtml += `**${i+1}. ${card.front}**\n→ ${card.back}\n\n`;
+                                    });
+                                    addMessageToChat(flashHtml, "teacher");
+                                    
+                                    result = { 
+                                        success: true, 
+                                        message: `Created ${flashcards.length} flashcards on ${flashTopic}`,
+                                        flashcards: flashcards 
+                                    };
+                                } catch (flashError) {
+                                    console.error('Flashcard generation error:', flashError);
+                                    result = { success: false, error: 'Failed to generate flashcards' };
+                                }
+                                break;
+                                
+                            default:
+                                result = { success: false, error: `Unknown tool: ${name}` };
+                        }
+                    } catch (toolError) {
+                        console.error(`Tool ${name} error:`, toolError);
+                        result = { success: false, error: toolError.message };
+                    }
+                    
+                    responses.push({
+                        id: id,
+                        name: name,
+                        response: result
+                    });
+                }
+                
+                // Send tool responses back to the AI
+                if (liveChatController && responses.length > 0) {
+                    liveChatController.sendToolResponse(responses);
+                    console.log('📤 Tool responses sent:', responses);
+                }
+            },
+
             // Fast natural lip sync animation for live conversation
             onStreamStart: () => {
                 console.log('🎤 Live audio stream starting - starting lip animation');

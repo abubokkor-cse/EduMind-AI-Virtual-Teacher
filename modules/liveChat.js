@@ -435,15 +435,15 @@ If a student asks to "draw" or "generate an image", tell them to use the image g
                 console.log('✅ Turn complete');
                 this.emit('turncomplete');
 
-                // Emit the complete AI transcript
-                if (this.currentTranscript) {
-                    this.emit('aitranscript', this.currentTranscript);
-                    this.currentTranscript = '';
-                }
-                // Emit the complete user transcript
+                // Emit user transcript FIRST (user spoke before AI responded)
                 if (this.userTranscript) {
                     this.emit('usertranscript', this.userTranscript);
                     this.userTranscript = '';
+                }
+                // Then emit AI transcript
+                if (this.currentTranscript) {
+                    this.emit('aitranscript', this.currentTranscript);
+                    this.currentTranscript = '';
                 }
                 return;
             }
@@ -611,6 +611,7 @@ export class LiveChatController {
         this.onUserTranscript = options.onUserTranscript || (() => { });
         this.onAITranscript = options.onAITranscript || (() => { });
         this.onError = options.onError || (() => { });
+        this.onToolCall = options.onToolCall || null;  // Tool/function calling callback
 
         // Lip sync callbacks for TalkingHead integration
         this.onAudioChunk = options.onAudioChunk || null;  // Raw PCM for lip sync
@@ -755,6 +756,14 @@ export class LiveChatController {
                 this.onStatusChange('disconnected');
             });
 
+            // Tool/function call from AI
+            this.client.on('toolcall', async (toolCall) => {
+                console.log('🔧 Tool call received from AI:', toolCall);
+                if (this.onToolCall) {
+                    await this.onToolCall(toolCall);
+                }
+            });
+
             // Audio streamer complete callback
             this.audioStreamer.onComplete = () => {
                 this.isAISpeaking = false;
@@ -828,6 +837,15 @@ export class LiveChatController {
     sendImage(base64Image, mimeType = 'image/jpeg', text = '') {
         if (this.client && this.isActive) {
             this.client.sendImage(base64Image, mimeType, text);
+        }
+    }
+
+    /**
+     * Send tool/function call responses back to the AI
+     */
+    sendToolResponse(functionResponses) {
+        if (this.client && this.isActive) {
+            this.client.sendToolResponse(functionResponses);
         }
     }
 
