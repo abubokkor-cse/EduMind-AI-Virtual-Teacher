@@ -8207,6 +8207,7 @@ async function startLiveSession() {
 
 Key behaviors:
 - Speak naturally and warmly like a caring teacher
+- Speak at a moderate, steady pace - not too fast - so students can follow along easily
 - Explain concepts step by step in simple terms
 - Use examples and analogies that students can relate to
 - Encourage students when they do well
@@ -8229,6 +8230,32 @@ Adapt your teaching style and examples to match this student's level and cultura
         liveChatController = new LiveChatController(useServerKey ? null : localApiKey, {
             voiceName: liveVoice,
             systemInstruction: systemInstruction,
+
+            // TalkingHead Lip Sync Integration
+            onStreamStart: () => {
+                console.log('🎤 Live audio stream starting - initializing lip sync');
+                if (head && head.streamStart) {
+                    head.streamStart({
+                        sampleRate: 24000,  // Live API outputs 24kHz PCM
+                        lipsyncLang: 'en',
+                        waitForAudioChunks: true
+                    });
+                }
+            },
+
+            onAudioChunk: (pcmData) => {
+                // Route PCM audio to TalkingHead for lip sync playback
+                if (head && head.streamAudio) {
+                    head.streamAudio({ audio: pcmData });
+                }
+            },
+
+            onStreamEnd: () => {
+                console.log('🛑 Live audio stream ended');
+                if (head && head.streamStop) {
+                    head.streamStop();
+                }
+            },
 
             onStatusChange: (status) => {
                 console.log(`🔴 Live status: ${status}`);
@@ -8320,6 +8347,11 @@ function stopLiveSession() {
     if (liveChatController) {
         liveChatController.stop();
         liveChatController = null;
+    }
+
+    // Stop TalkingHead streaming if active
+    if (head && head.streamStop) {
+        head.streamStop();
     }
 
     isLiveSessionActive = false;

@@ -323,17 +323,20 @@ export class GeminiLiveClient extends EventEmitter {
                     const setupMessage = {
                         setup: {
                             model: this.model,
-                            generation_config: {
-                                response_modalities: ["AUDIO"],
-                                speech_config: {
-                                    voice_config: {
-                                        prebuilt_voice_config: {
-                                            voice_name: config.voiceName || "Aoede"
+                            generationConfig: {
+                                responseModalities: ["AUDIO"],
+                                speechConfig: {
+                                    voiceConfig: {
+                                        prebuiltVoiceConfig: {
+                                            voiceName: config.voiceName || "Aoede"
                                         }
                                     }
                                 }
                             },
-                            system_instruction: {
+                            // Enable transcription for both input (user speech) and output (AI speech)
+                            inputAudioTranscription: {},
+                            outputAudioTranscription: {},
+                            systemInstruction: {
                                 parts: [{
                                     text: config.systemInstruction || `You are EduMind, a friendly and encouraging AI teacher. You help students learn by explaining concepts clearly, asking guiding questions, and providing supportive feedback. 
 
@@ -464,18 +467,15 @@ If a student asks to "draw" or "generate an image", tell them to use the image g
                 console.log('📩 modelTurn parts count:', content.modelTurn.parts.length);
                 for (const part of content.modelTurn.parts) {
                     console.log('📩 Part keys:', Object.keys(part));
-                    // Audio data
+                    // Audio data - only emit audio, NOT text (text comes from outputTranscription)
                     if (part.inlineData && part.inlineData.mimeType?.startsWith('audio/')) {
                         console.log('🔊 Audio received:', part.inlineData.mimeType, 'size:', part.inlineData.data?.length || 0);
                         const audioData = base64ToArrayBuffer(part.inlineData.data);
                         this.emit('audio', audioData);
                     }
 
-                    // Text content
-                    if (part.text) {
-                        this.currentTranscript += part.text;
-                        this.emit('content', { text: part.text });
-                    }
+                    // Skip model thinking text - we use outputTranscription instead for clean speech text
+                    // if (part.text) { ... } - deliberately removed to avoid showing "Crafting Bengali Response" etc.
                 }
             }
         }
@@ -598,6 +598,7 @@ export class LiveChatController {
         this.isActive = false;
         this.isMuted = false;
         this.isAISpeaking = false;
+        this.streamStarted = false;
 
         // Callbacks
         this.onUserSpeaking = options.onUserSpeaking || (() => { });
@@ -608,6 +609,11 @@ export class LiveChatController {
         this.onUserTranscript = options.onUserTranscript || (() => { });
         this.onAITranscript = options.onAITranscript || (() => { });
         this.onError = options.onError || (() => { });
+
+        // Lip sync callbacks for TalkingHead integration
+        this.onAudioChunk = options.onAudioChunk || null;  // Raw PCM for lip sync
+        this.onStreamStart = options.onStreamStart || (() => { });
+        this.onStreamEnd = options.onStreamEnd || (() => { });
     }
 
     async start() {
@@ -639,7 +645,20 @@ export class LiveChatController {
 
             this.client.on('audio', (data) => {
                 this.isAISpeaking = true;
-                this.audioStreamer.addPCM16(new Uint8Array(data));
+                
+                // Start stream on first audio chunk
+                if (!this.streamStarted) {
+                    this.streamStarted = true;
+                    this.onStreamStart();
+                }
+                
+                // Route to lip sync callback if provided (TalkingHead)
+                if (this.onAudioChunk) {
+                    this.onAudioChunk(new Uint8Array(data));
+                } else {
+                    // Fallback: direct audio playback without lip sync
+                    this.audioStreamer.addPCM16(new Uint8Array(data));
+                }
             });
 
             this.client.on('content', (content) => {
@@ -672,11 +691,21 @@ export class LiveChatController {
 
             this.client.on('turncomplete', () => {
                 this.isAISpeaking = false;
+                // End stream when turn completes
+                if (this.streamStarted) {
+                    this.streamStarted = false;
+                    this.onStreamEnd();
+                }
             });
 
             this.client.on('interrupted', () => {
                 this.audioStreamer.stop();
                 this.isAISpeaking = false;
+                // End stream on interruption
+                if (this.streamStarted) {
+                    this.streamStarted = false;
+                    this.onStreamEnd();
+                }
             });
 
             this.client.on('error', (error) => {
