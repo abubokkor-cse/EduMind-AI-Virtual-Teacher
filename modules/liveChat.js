@@ -171,13 +171,26 @@ export class LiveAudioStreamer {
                 sampleRate: this.sampleRate
             });
         }
+        // Ensure context is running
+        if (this.audioContext.state === 'suspended') {
+            await this.audioContext.resume();
+        }
+        console.log('🔊 AudioStreamer initialized, state:', this.audioContext.state);
         return this;
     }
 
     addPCM16(chunk) {
+        // CRITICAL: Resume AudioContext if suspended (browser autoplay policy)
+        if (this.audioContext && this.audioContext.state === 'suspended') {
+            this.audioContext.resume();
+        }
+
+        // Handle offset if chunk is a view into a larger buffer
+        const chunkBuffer = chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength);
+
         // Convert Uint8Array (PCM16) to Float32Array
         const float32Array = new Float32Array(chunk.length / 2);
-        const dataView = new DataView(chunk.buffer);
+        const dataView = new DataView(chunkBuffer);
 
         for (let i = 0; i < chunk.length / 2; i++) {
             const int16 = dataView.getInt16(i * 2, true);
@@ -199,6 +212,7 @@ export class LiveAudioStreamer {
         if (!this.isPlaying) {
             this.isPlaying = true;
             this.scheduledTime = this.audioContext.currentTime + this.initialBufferTime;
+            console.log('🔊 Starting audio playback, queue size:', this.audioQueue.length, 'context state:', this.audioContext.state);
             this.scheduleNextBuffer();
         }
     }
@@ -218,8 +232,10 @@ export class LiveAudioStreamer {
             source.buffer = audioBuffer;
             source.connect(this.audioContext.destination);
 
-            source.start(this.scheduledTime);
-            this.scheduledTime += audioBuffer.duration;
+            // Ensure we never schedule in the past
+            const startTime = Math.max(this.scheduledTime, this.audioContext.currentTime);
+            source.start(startTime);
+            this.scheduledTime = startTime + audioBuffer.duration;
 
             // Handle completion
             if (this.audioQueue.length === 0) {
@@ -431,6 +447,7 @@ If a student asks to "draw" or "generate an image", tell them to use the image g
                 for (const part of content.modelTurn.parts) {
                     // Audio data
                     if (part.inlineData && part.inlineData.mimeType?.startsWith('audio/')) {
+                        console.log('🔊 Audio received:', part.inlineData.mimeType, 'size:', part.inlineData.data?.length || 0);
                         const audioData = base64ToArrayBuffer(part.inlineData.data);
                         this.emit('audio', audioData);
                     }

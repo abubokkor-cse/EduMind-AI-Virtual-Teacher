@@ -1595,15 +1595,23 @@ async function init() {
     loadSettings();
 
     // Auth & Data initialization (all run in parallel with avatar)
-    const initPromises = Promise.all([
-        initAuth().then(user => {
-            console.log("✅ Firebase Auth initialized", user ? `(User: ${user.email})` : "(No user)");
-            return user;
-        }),
-        initPayments().then(() => console.log("✅ Payment system initialized")),
-        initializeDatabase().then(() => console.log("✅ Database initialized")),
-        loadStudentProfile().then(() => console.log("✅ Profile loaded"))
-    ]);
+    // IMPORTANT: initAuth must complete BEFORE loadStudentProfile to get user from Firestore
+    const initPromises = (async () => {
+        // First, initialize auth and database in parallel
+        const [user] = await Promise.all([
+            initAuth().then(user => {
+                console.log("✅ Firebase Auth initialized", user ? `(User: ${user.email})` : "(No user)");
+                return user;
+            }),
+            initPayments().then(() => console.log("✅ Payment system initialized")),
+            initializeDatabase().then(() => console.log("✅ Database initialized"))
+        ]);
+
+        // THEN load student profile (needs auth to be ready for Firestore lookup)
+        await loadStudentProfile().then(() => console.log("✅ Profile loaded"));
+
+        return user;
+    })();
 
     setupEventListeners();
     console.log("✅ Event listeners set up");
@@ -1611,7 +1619,7 @@ async function init() {
     setupConnectionMonitor();
 
     // Wait for both avatar and initialization to complete
-    const [, user] = await Promise.all([avatarPromise, initPromises]);
+    await Promise.all([avatarPromise, initPromises]);
     console.log("✅ Avatar and data ready");
 
     if (!isOnboarded) {
@@ -1775,9 +1783,11 @@ async function loadStudentProfile() {
 
 
         const user = getCurrentUser();
+        console.log("📋 loadStudentProfile - user:", user?.email, "localSaved:", !!localSaved);
         if (user) {
             try {
                 const profileResult = await loadStudentProfileFromFirestore();
+                console.log("📋 Firestore profile result:", profileResult.success, profileResult.data ? "has data" : "no data");
                 if (profileResult.success && profileResult.data) {
                     studentProfile = profileResult.data;
                     isOnboarded = true;
