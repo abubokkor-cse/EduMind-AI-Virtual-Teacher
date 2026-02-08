@@ -8231,36 +8231,59 @@ Adapt your teaching style and examples to match this student's level and cultura
             voiceName: liveVoice,
             systemInstruction: systemInstruction,
 
-            // Simple lip sync animation - random mouth movement during audio stream
+            // Natural lip sync animation - smooth continuous talking movement
             onStreamStart: () => {
                 console.log('🎤 Live audio stream starting - starting lip animation');
                 if (head) {
                     head.stateName = 'speaking';
                     head.isSpeaking = true;
                     
-                    // Start random mouth animation immediately
-                    const visemes = ['aa', 'E', 'I', 'O', 'U', 'PP', 'FF', 'TH', 'DD', 'kk', 'CH', 'SS', 'nn', 'RR', 'sil'];
-                    let lastViseme = 'sil';
+                    // Natural talking animation with smooth sine-wave based mouth movement
+                    let talkPhase = 0;
+                    const talkSpeed = 0.15; // Controls how fast mouth moves
                     
                     window.liveApiMouthInterval = setInterval(() => {
                         if (!head || !head.isSpeaking) {
                             clearInterval(window.liveApiMouthInterval);
                             return;
                         }
-                        const vowels = ['aa', 'E', 'I', 'O', 'U'];
-                        const useVowel = Math.random() > 0.4;
-                        const newViseme = useVowel 
-                            ? vowels[Math.floor(Math.random() * vowels.length)]
-                            : visemes[Math.floor(Math.random() * visemes.length)];
+                        
+                        // Create natural talking rhythm with multiple sine waves
+                        talkPhase += talkSpeed;
+                        
+                        // Main mouth open/close (jaw movement)
+                        const jawOpen = Math.sin(talkPhase) * 0.15 + 0.15; // Range: 0-0.3
+                        
+                        // Lip movements for natural talking
+                        const mouthOpen = Math.sin(talkPhase * 1.3) * 0.2 + 0.2; // Slightly different frequency
+                        const mouthSmile = Math.sin(talkPhase * 0.5) * 0.1 + 0.1; // Slow subtle smile
+                        
+                        // Occasional lip shapes for variety
+                        const lipPucker = Math.max(0, Math.sin(talkPhase * 0.7 + 1) * 0.15);
+                        const mouthStretch = Math.max(0, Math.sin(talkPhase * 0.9) * 0.1);
+                        
                         if (head.setValue) {
-                            head.setValue('viseme_' + lastViseme, 0, 50);
-                            head.setValue('viseme_' + newViseme, 0.7 + Math.random() * 0.3, 80);
-                            lastViseme = newViseme;
+                            // Smooth natural mouth movement
+                            head.setValue('jawOpen', jawOpen, 60);
+                            head.setValue('mouthOpen', mouthOpen, 60);
+                            head.setValue('mouthSmile', mouthSmile, 100);
+                            head.setValue('mouthPucker', lipPucker, 80);
+                            head.setValue('mouthStretchLeft', mouthStretch, 80);
+                            head.setValue('mouthStretchRight', mouthStretch, 80);
+                            
+                            // Subtle viseme blending for more realism
+                            const visemeAA = Math.max(0, Math.sin(talkPhase * 1.1) * 0.25);
+                            const visemeO = Math.max(0, Math.sin(talkPhase * 0.8 + 2) * 0.2);
+                            const visemeE = Math.max(0, Math.sin(talkPhase * 1.2 + 1) * 0.2);
+                            
+                            head.setValue('viseme_aa', visemeAA, 50);
+                            head.setValue('viseme_O', visemeO, 50);
+                            head.setValue('viseme_E', visemeE, 50);
                         }
-                    }, 100);
+                    }, 33); // ~30fps for smooth animation
                     
                     if (head.speakWithHands) head.speakWithHands();
-                    console.log('✅ Lip animation started');
+                    console.log('✅ Natural lip animation started');
                 }
             },
 
@@ -8280,10 +8303,17 @@ Adapt your teaching style and examples to match this student's level and cultura
                         window.liveApiMouthInterval = null;
                     }
                     
-                    // Reset mouth to closed
+                    // Smoothly reset mouth to closed
                     if (head.setValue) {
-                        const visemes = ['aa', 'E', 'I', 'O', 'U', 'PP', 'FF', 'TH', 'DD', 'kk', 'CH', 'SS', 'nn', 'RR', 'sil'];
-                        visemes.forEach(v => head.setValue('viseme_' + v, 0, 200));
+                        head.setValue('jawOpen', 0, 300);
+                        head.setValue('mouthOpen', 0, 300);
+                        head.setValue('mouthSmile', 0, 300);
+                        head.setValue('mouthPucker', 0, 300);
+                        head.setValue('mouthStretchLeft', 0, 300);
+                        head.setValue('mouthStretchRight', 0, 300);
+                        head.setValue('viseme_aa', 0, 300);
+                        head.setValue('viseme_O', 0, 300);
+                        head.setValue('viseme_E', 0, 300);
                     }
                     
                     head.isSpeaking = false;
