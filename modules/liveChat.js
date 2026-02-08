@@ -312,6 +312,10 @@ export class GeminiLiveClient extends EventEmitter {
             try {
                 this.ws = new WebSocket(wsUrl);
 
+                // Store resolve/reject for use in handleMessage
+                this._connectResolve = resolve;
+                this._connectReject = reject;
+
                 this.ws.onopen = () => {
                     console.log('🔗 WebSocket connected');
 
@@ -382,6 +386,11 @@ If a student asks to "draw" or "generate an image", tell them to use the image g
                     console.log('WebSocket closed:', event.reason);
                     this.status = 'disconnected';
                     this.emit('close', event);
+                    // Reject if still waiting for setup
+                    if (this._connectReject) {
+                        this._connectReject(new Error(event.reason || 'WebSocket closed'));
+                        this._connectReject = null;
+                    }
                 };
 
             } catch (error) {
@@ -398,6 +407,11 @@ If a student asks to "draw" or "generate an image", tell them to use the image g
             this.status = 'connected';
             this.emit('open');
             this.emit('setupcomplete');
+            // Resolve the connect promise
+            if (this._connectResolve) {
+                this._connectResolve(true);
+                this._connectResolve = null;
+            }
             return;
         }
 
