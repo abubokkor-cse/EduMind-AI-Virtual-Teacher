@@ -347,10 +347,12 @@ Key behaviors:
 - Encourage students when they do well
 - Gently correct mistakes and guide them to the right answer
 - Keep responses concise (2-4 sentences for quick answers, more for explanations)
-- You can generate quizzes when students ask for practice
-- You can explain images and diagrams when students share them
 
-If a student asks to "draw" or "generate an image", tell them to use the image generation button or type "draw [topic]" in the chat.`
+YOU HAVE TOOLS - USE THEM:
+- When student asks for quiz/practice → USE generate_quiz tool
+- When student asks to draw/show/visualize → USE generate_image tool  
+- When student asks for flashcards → USE generate_flashcards tool
+- When student asks about progress → USE show_student_progress tool`
                                 }]
                             },
                             tools: config.tools || []
@@ -769,10 +771,11 @@ export class LiveChatController {
                 this.isAISpeaking = false;
             };
 
-            // Connect to Live API
+            // Connect to Live API with tools
             await this.client.connect({
                 systemInstruction: this.options.systemInstruction,
-                voiceName: this.options.voiceName || "Aoede"
+                voiceName: this.options.voiceName || "Aoede",
+                tools: this.options.tools || []
             });
 
             // Start audio recording

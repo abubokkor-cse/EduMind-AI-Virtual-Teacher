@@ -8492,7 +8492,7 @@ Return ONLY valid JSON array:
                     responses.push({
                         id: id,
                         name: name,
-                        response: result
+                        response: { output: result }
                     });
                 }
                 
