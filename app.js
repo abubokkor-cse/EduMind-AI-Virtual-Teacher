@@ -8303,6 +8303,7 @@ function stopLiveSession() {
 }
 
 function updateLiveUI(active) {
+    // Update liveMicBtn (original Live button)
     if (elements.liveMicBtn) {
         if (active) {
             elements.liveMicBtn.classList.add('live-active');
@@ -8315,9 +8316,33 @@ function updateLiveUI(active) {
         }
     }
 
+    // Update live-talk-btn (alternative Live button)
+    const liveTalkBtn = document.getElementById('live-talk-btn');
+    if (liveTalkBtn) {
+        if (active) {
+            liveTalkBtn.classList.add('active', 'pulse');
+            liveTalkBtn.innerHTML = '<span>🔴</span>';
+            liveTalkBtn.title = 'End Live Conversation';
+        } else {
+            liveTalkBtn.classList.remove('active', 'pulse');
+            liveTalkBtn.innerHTML = '<span>🎤</span>';
+            liveTalkBtn.title = 'Live Voice Conversation';
+        }
+    }
+
     // Hide regular mic button during Live mode
     if (elements.micBtn) {
         elements.micBtn.style.display = active ? 'none' : '';
+        elements.micBtn.disabled = active;
+    }
+
+    // Disable text inputs during live mode
+    const sendBtn = document.getElementById('send-btn');
+    const userInput = document.getElementById('user-input');
+    if (sendBtn) sendBtn.disabled = active;
+    if (userInput) {
+        userInput.disabled = active;
+        userInput.placeholder = active ? "Speaking live with teacher..." : "Ask your teacher anything...";
     }
 }
 
@@ -9557,32 +9582,7 @@ function stopLiveConversation() {
 // ===========================================
 // 🎨 UPDATE LIVE UI
 // ===========================================
-function updateLiveUI(isLive) {
-    const liveTalkBtn = document.getElementById('live-talk-btn');
-    const micBtn = document.getElementById('mic-btn');
-    const sendBtn = document.getElementById('send-btn');
-    const userInput = document.getElementById('user-input');
-
-    if (liveTalkBtn) {
-        if (isLive) {
-            liveTalkBtn.classList.add('active', 'pulse');
-            liveTalkBtn.innerHTML = '<span>🔴</span>';
-            liveTalkBtn.title = 'End Live Conversation';
-        } else {
-            liveTalkBtn.classList.remove('active', 'pulse');
-            liveTalkBtn.innerHTML = '<span>🎤</span>';
-            liveTalkBtn.title = 'Live Voice Conversation';
-        }
-    }
-
-    // Disable text input during live mode
-    if (micBtn) micBtn.disabled = isLive;
-    if (sendBtn) sendBtn.disabled = isLive;
-    if (userInput) {
-        userInput.disabled = isLive;
-        userInput.placeholder = isLive ? "Speaking live with teacher..." : "Ask your teacher anything...";
-    }
-}
+// Note: updateLiveUI function is defined earlier at line ~8305
 
 // ===========================================
 // 🔀 TOGGLE & INTERRUPT LIVE CONVERSATION
