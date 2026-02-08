@@ -8253,6 +8253,10 @@ Adapt your teaching style and examples to match this student's level and cultura
                             // onAudioStart callback
                             () => {
                                 console.log('🔊 TalkingHead audio playback started');
+                                // Start random talking animation when audio starts
+                                if (head && head.speakWithHands) {
+                                    head.speakWithHands();
+                                }
                             },
                             // onAudioEnd callback  
                             () => {
@@ -8279,18 +8283,10 @@ Adapt your teaching style and examples to match this student's level and cultura
                     }
 
                     if (head.isStreaming && head.streamWorkletNode) {
-                        // Calculate chunk duration for lip sync timing
-                        // PCM 16-bit at 24kHz: 2 bytes per sample
-                        const samples = pcmData.length / 2;
-                        const durationMs = (samples / 24000) * 1000;  // ~53ms per 2560 byte chunk
-
-                        // Add simple word data for basic mouth movement
-                        // Using "a" phoneme triggers open mouth viseme
+                        // Send audio to TalkingHead for playback
+                        // The speakWithHands() called in onAudioStart provides random talking animation
                         head.streamAudio({
-                            audio: pcmData,
-                            words: ["a"],
-                            wtimes: [0],
-                            wdurations: [durationMs * 0.8]  // 80% of chunk duration
+                            audio: pcmData
                         });
                     } else {
                         console.warn('⚠️ TalkingHead not ready - isStreaming:', head.isStreaming, 'workletNode:', !!head.streamWorkletNode);
@@ -8362,17 +8358,18 @@ Adapt your teaching style and examples to match this student's level and cultura
             },
 
             onUserTranscript: (text, isComplete) => {
-                // Show user speech in chat - show incrementally as user speaks
+                // Show user speech in chat - only show COMPLETE transcript
                 if (text && text.trim()) {
                     if (isComplete) {
-                        // This is the final complete transcript
+                        // This is the final complete transcript - show in chat
                         console.log('🎤 User transcript (complete):', text);
-                    } else {
-                        // Real-time partial transcript - show immediately
-                        console.log('🎤 User speaking:', text);
                         addMessageToChat(text, "user");
                         // Add to conversation history
                         conversationHistory.push({ role: "user", content: text });
+                    } else {
+                        // Real-time partial transcript - just log, don't add to chat
+                        // (prevents broken syllable-by-syllable display)
+                        console.log('🎤 User speaking (partial):', text);
                     }
                 }
             },
