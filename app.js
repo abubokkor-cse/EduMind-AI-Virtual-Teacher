@@ -8231,78 +8231,76 @@ Adapt your teaching style and examples to match this student's level and cultura
             voiceName: liveVoice,
             systemInstruction: systemInstruction,
 
-            // TalkingHead Lip Sync Integration
+            // TalkingHead Lip Sync Integration - Random mouth animation during streaming
             onStreamStart: async () => {
                 console.log('🎤 Live audio stream starting - initializing lip sync');
-                if (head && head.streamStart) {
-                    try {
-                        // Resume AudioContext if suspended (browser autoplay policy)
-                        if (head.audioCtx && head.audioCtx.state === 'suspended') {
-                            await head.audioCtx.resume();
-                            console.log('🔊 AudioContext resumed, state:', head.audioCtx.state);
+                if (head) {
+                    // Set speaking state for body animations
+                    head.stateName = 'speaking';
+                    head.isSpeaking = true;
+                    
+                    // Start random mouth animation (viseme cycling)
+                    const visemes = ['aa', 'E', 'I', 'O', 'U', 'PP', 'FF', 'TH', 'DD', 'kk', 'CH', 'SS', 'nn', 'RR', 'sil'];
+                    let lastViseme = 'sil';
+                    
+                    window.liveApiMouthInterval = setInterval(() => {
+                        if (!head || !head.isSpeaking) {
+                            clearInterval(window.liveApiMouthInterval);
+                            return;
                         }
-
-                        console.log('🔧 TalkingHead audioCtx state:', head.audioCtx?.state, 'sampleRate:', head.audioCtx?.sampleRate);
-
-                        await head.streamStart({
-                            sampleRate: 24000,  // Live API outputs 24kHz PCM
-                            lipsyncType: 'words',  // Use word-based lip sync
-                            lipsyncLang: 'en',
-                            waitForAudioChunks: true
-                        },
-                            // onAudioStart callback
-                            () => {
-                                console.log('🔊 TalkingHead audio playback started');
-                                // Start random talking animation when audio starts
-                                if (head && head.speakWithHands) {
-                                    head.speakWithHands();
-                                }
-                            },
-                            // onAudioEnd callback  
-                            () => {
-                                console.log('🔇 TalkingHead audio playback ended');
-                            });
-
-                        console.log('✅ TalkingHead streaming started, isStreaming:', head.isStreaming, 'workletNode:', !!head.streamWorkletNode);
-                    } catch (e) {
-                        console.error('❌ Failed to start TalkingHead streaming:', e);
+                        
+                        // Pick a random viseme (weighted towards vowels for more natural look)
+                        const vowels = ['aa', 'E', 'I', 'O', 'U'];
+                        const useVowel = Math.random() > 0.4;
+                        const newViseme = useVowel 
+                            ? vowels[Math.floor(Math.random() * vowels.length)]
+                            : visemes[Math.floor(Math.random() * visemes.length)];
+                        
+                        // Reset previous viseme and set new one
+                        if (head.setValue) {
+                            head.setValue('viseme_' + lastViseme, 0, 50);
+                            head.setValue('viseme_' + newViseme, 0.7 + Math.random() * 0.3, 80);
+                            lastViseme = newViseme;
+                        }
+                    }, 100); // Update every 100ms for smooth animation
+                    
+                    // Also do hand gestures
+                    if (head.speakWithHands) {
+                        head.speakWithHands();
                     }
-                } else {
-                    console.warn('⚠️ No TalkingHead available for lip sync');
+                    
+                    console.log('✅ Random mouth animation started');
                 }
             },
 
             onAudioChunk: (pcmData) => {
-                // Route PCM audio to TalkingHead for lip sync playback
-                if (head && head.streamAudio) {
-                    // Resume AudioContext if needed (browser autoplay policy)
-                    if (head.audioCtx && head.audioCtx.state === 'suspended') {
-                        head.audioCtx.resume().then(() => {
-                            console.log('🔊 AudioContext resumed during chunk');
-                        });
-                    }
-
-                    if (head.isStreaming && head.streamWorkletNode) {
-                        // Send audio to TalkingHead for playback
-                        // The speakWithHands() called in onAudioStart provides random talking animation
-                        head.streamAudio({
-                            audio: pcmData
-                        });
-                    } else {
-                        console.warn('⚠️ TalkingHead not ready - isStreaming:', head.isStreaming, 'workletNode:', !!head.streamWorkletNode);
-                    }
-                } else {
-                    console.warn('⚠️ No TalkingHead streamAudio available');
+                // Keep the speaking state active while receiving audio
+                if (head) {
+                    head.isSpeaking = true;
+                    head.stateName = 'speaking';
                 }
             },
 
             onStreamEnd: () => {
                 console.log('🛑 Live audio stream ended');
                 if (head) {
-                    // Signal end of audio, let playback finish naturally
-                    if (head.streamNotifyEnd) {
-                        head.streamNotifyEnd();
+                    // Stop random mouth animation
+                    if (window.liveApiMouthInterval) {
+                        clearInterval(window.liveApiMouthInterval);
+                        window.liveApiMouthInterval = null;
                     }
+                    
+                    // Reset mouth to closed
+                    if (head.setValue) {
+                        const visemes = ['aa', 'E', 'I', 'O', 'U', 'PP', 'FF', 'TH', 'DD', 'kk', 'CH', 'SS', 'nn', 'RR', 'sil'];
+                        visemes.forEach(v => head.setValue('viseme_' + v, 0, 200));
+                    }
+                    
+                    // Reset state
+                    head.isSpeaking = false;
+                    head.stateName = 'idle';
+                    
+                    console.log('✅ Mouth animation stopped, reset to idle');
                 }
             },
 
