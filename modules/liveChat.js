@@ -250,6 +250,24 @@ export class LiveAudioStreamer {
 }
 
 /**
+ * Fetch API key from serverless endpoint
+ */
+async function fetchLiveApiKey() {
+    try {
+        const response = await fetch('/api/live-token');
+        if (!response.ok) {
+            throw new Error('Failed to fetch Live API key');
+        }
+        const data = await response.json();
+        console.log('🔑 Live API key fetched from server');
+        return data;
+    } catch (error) {
+        console.error('Failed to fetch Live API key:', error);
+        throw error;
+    }
+}
+
+/**
  * Gemini Live API Client
  */
 export class GeminiLiveClient extends EventEmitter {
@@ -258,9 +276,10 @@ export class GeminiLiveClient extends EventEmitter {
         this.apiKey = apiKey;
         this.ws = null;
         this.status = 'disconnected';
-        this.model = 'models/gemini-2.5-flash-native-audio-preview';
+        this.model = 'models/gemini-2.0-flash-live-001';
         this.config = null;
         this.currentTranscript = '';
+        this.userTranscript = '';
     }
 
     async connect(config = {}) {
@@ -373,12 +392,31 @@ If a student asks to "draw" or "generate an image", tell them to use the image g
                 console.log('✅ Turn complete');
                 this.emit('turncomplete');
 
-                // Emit the complete transcript
+                // Emit the complete AI transcript
                 if (this.currentTranscript) {
-                    this.emit('transcript', this.currentTranscript);
+                    this.emit('aitranscript', this.currentTranscript);
                     this.currentTranscript = '';
                 }
+                // Emit the complete user transcript
+                if (this.userTranscript) {
+                    this.emit('usertranscript', this.userTranscript);
+                    this.userTranscript = '';
+                }
                 return;
+            }
+
+            // Input transcription (what user said)
+            if (content.inputTranscription && content.inputTranscription.text) {
+                console.log('🎤 User said:', content.inputTranscription.text);
+                this.userTranscript += content.inputTranscription.text;
+                this.emit('userinput', content.inputTranscription.text);
+            }
+
+            // Output transcription (what AI said - text version of audio)
+            if (content.outputTranscription && content.outputTranscription.text) {
+                console.log('🤖 AI said:', content.outputTranscription.text);
+                this.currentTranscript += content.outputTranscription.text;
+                this.emit('aioutput', content.outputTranscription.text);
             }
 
             // Model turn with content
@@ -524,6 +562,8 @@ export class LiveChatController {
         this.onStatusChange = options.onStatusChange || (() => { });
         this.onVolumeChange = options.onVolumeChange || (() => { });
         this.onTranscript = options.onTranscript || (() => { });
+        this.onUserTranscript = options.onUserTranscript || (() => { });
+        this.onAITranscript = options.onAITranscript || (() => { });
         this.onError = options.onError || (() => { });
     }
 
@@ -533,8 +573,16 @@ export class LiveChatController {
         try {
             this.onStatusChange('connecting');
 
+            // Fetch API key from serverless endpoint if not provided
+            let apiKey = this.apiKey;
+            if (!apiKey) {
+                console.log('🔑 Fetching Live API key from server...');
+                const tokenData = await fetchLiveApiKey();
+                apiKey = tokenData.apiKey;
+            }
+
             // Initialize client
-            this.client = new GeminiLiveClient(this.apiKey);
+            this.client = new GeminiLiveClient(apiKey);
 
             // Initialize audio streamer
             await this.audioStreamer.init();
@@ -557,8 +605,25 @@ export class LiveChatController {
                 }
             });
 
-            this.client.on('transcript', (transcript) => {
+            // User input transcription (real-time)
+            this.client.on('userinput', (text) => {
+                this.onUserTranscript(text, false);
+            });
+
+            // AI output transcription (real-time)
+            this.client.on('aioutput', (text) => {
+                this.onAITranscript(text, false);
+            });
+
+            // Complete user transcript
+            this.client.on('usertranscript', (transcript) => {
+                this.onUserTranscript(transcript, true);
+            });
+
+            // Complete AI transcript
+            this.client.on('aitranscript', (transcript) => {
                 this.onTranscript(transcript);
+                this.onAITranscript(transcript, true);
                 this.onAIResponse(transcript, true);
             });
 

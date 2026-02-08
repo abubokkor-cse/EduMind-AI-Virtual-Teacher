@@ -8183,15 +8183,17 @@ async function startLiveSession() {
     }
 
     try {
-        const apiKey = CONFIG.geminiApiKey || localStorage.getItem('geminiApiKey');
-        if (!apiKey || apiKey === 'YOUR_GEMINI_API_KEY_HERE') {
-            addMessageToChat("⚠️ Please set your Gemini API key in Settings to use Live mode.", "system");
-            return;
+        // API key will be fetched from serverless endpoint if not provided locally
+        const localApiKey = localStorage.getItem('geminiApiKey');
+        const useServerKey = !localApiKey || localApiKey === 'YOUR_GEMINI_API_KEY_HERE';
+
+        if (useServerKey) {
+            console.log('🔑 Will fetch API key from server for Live mode');
         }
 
         // Auto-match Live voice to current teacher (Sir=Charon, Ma'am=Aoede)
         const liveVoice = CONFIG.currentTeacher === 'male' ? 'Charon' : 'Aoede';
-        console.log(`🎙️ Live voice: ${liveVoice} (Teacher: ${CONFIG.currentTeacher})`);
+        console.log(`🎤 Live voice: ${liveVoice} (Teacher: ${CONFIG.currentTeacher})`);
 
         // Build system instruction based on student profile
         let systemInstruction = `You are EduMind, a friendly and encouraging AI teacher. You help students learn by explaining concepts clearly, asking guiding questions, and providing supportive feedback.
@@ -8216,8 +8218,8 @@ Student Profile:
 Adapt your teaching style and examples to match this student's level and cultural context.`;
         }
 
-        // Create Live Chat Controller
-        liveChatController = new LiveChatController(apiKey, {
+        // Create Live Chat Controller (pass null if using server key)
+        liveChatController = new LiveChatController(useServerKey ? null : localApiKey, {
             voiceName: liveVoice,
             systemInstruction: systemInstruction,
 
@@ -8268,8 +8270,25 @@ Adapt your teaching style and examples to match this student's level and cultura
             },
 
             onTranscript: (transcript) => {
-                // Show what AI said
-                console.log('AI transcript:', transcript);
+                // Show what AI said (complete transcript)
+                console.log('🤖 AI transcript:', transcript);
+            },
+
+            onUserTranscript: (text, isComplete) => {
+                // Show what user said
+                if (isComplete && text) {
+                    console.log('🎤 User transcript:', text);
+                    addMessageToChat(text, "user");
+                    // Add to conversation history
+                    conversationHistory.push({ role: "user", content: text });
+                }
+            },
+
+            onAITranscript: (text, isComplete) => {
+                // Real-time AI transcript logging
+                if (!isComplete) {
+                    // Could show partial transcript here
+                }
             },
 
             onError: (error) => {
