@@ -23,13 +23,11 @@
 
 ---
 
-## The Problem
+## 📖 Description
 
 **260 million children lack quality education.** In Bangladesh, 18 million students face a ৳60,000-180,000/year tutoring crisis — families spend 20-30% of income just on tutors. Current AI tools are smart but feel cold. Students need a teacher they can *see, hear, and feel*.
 
-## What Makes EduMind Different?
-
-**A 3D AI teacher with real emotions — powered by Gemini 3.** Not a chatbot — a virtual teacher in a classroom with facial expressions, gestures, and human-like voice using Gemini's Live API for real-time adaptive learning.
+**EduMind is a 3D AI teacher with real emotions — powered by Gemini 3.** Not a chatbot — a virtual teacher in a classroom with facial expressions, gestures, and human-like voice using Gemini's Live API for real-time adaptive learning.
 
 ### 🎯 Advanced AI Architecture
 
@@ -42,18 +40,6 @@ EduMind leverages the **complete Gemini 3 model family** for multimodal teaching
 | **Gemini 2.5 Flash Native Audio** | Real-time voice | Live API with <1200ms latency |
 
 **Beyond Simple Chatbots:** An autonomous teaching agent that orchestrates multiple AI models with Bayesian Knowledge Tracing for personalized adaptive learning.
-
----
-
-## 📱 Mobile Friendly
-
-<table width="100%">
-  <tr>
-    <td width="33%" align="center"><img src="assets/images/sir_mobile.jpg" alt="Sir Mobile" width="100%"/></td>
-    <td width="33%" align="center"><img src="assets/images/mam_mobile.jpg" alt="Ma'am Mobile" width="100%"/></td>
-    <td width="33%" align="center"><img src="assets/images/madam_mobile.jpg" alt="Madam Mobile" width="100%"/></td>
-  </tr>
-</table>
 
 ---
 
@@ -71,7 +57,19 @@ EduMind leverages the **complete Gemini 3 model family** for multimodal teaching
 
 ---
 
-## 📝 Smart Quiz System
+## � Mobile Friendly
+
+<table width="100%">
+  <tr>
+    <td width="33%" align="center"><img src="assets/images/sir_mobile.jpg" alt="Sir Mobile" width="100%"/></td>
+    <td width="33%" align="center"><img src="assets/images/mam_mobile.jpg" alt="Ma'am Mobile" width="100%"/></td>
+    <td width="33%" align="center"><img src="assets/images/madam_mobile.jpg" alt="Madam Mobile" width="100%"/></td>
+  </tr>
+</table>
+
+---
+
+## �📝 Smart Quiz System
 
 <table>
   <tr>
@@ -185,66 +183,48 @@ graph TB
 
 ---
 
-## 🏆 Why Choose EduMind?
+## 🛠️ Installation
 
-### Comparison with Existing Solutions
+```bash
+# Clone the repository
+git clone https://github.com/abubokkor-cse/EduMind-AI-Virtual-Teacher.git
 
-| Feature | EduMind | Generic AI Chatbot | Khan Academy | Private Tutors |
-|---------|:-------:|:------------------:|:------------:|:--------------:|
-| **Real-Time Voice** | ✅ Gemini Live API | ❌ Text only | ❌ Pre-recorded | ✅ Human |
-| **Multi-Model AI** | ✅ 3 Gemini models | ❌ Single API | ❌ N/A | ❌ N/A |
-| **Adaptive Learning** | ✅ BKT algorithm | ❌ No tracking | ⚠️ Basic | ✅ Expert |
-| **Emotional AI** | ✅ 8 expressions | ❌ Text only | ❌ Video only | ✅ Human |
-| **Bengali Support** | ✅ Native | ⚠️ Translation | ❌ English only | ✅ Native |
-| **Cost/Session** | ৳0.33 | $0.50+ | Free (ads) | ৳500+ |
-| **24/7 Availability** | ✅ Always on | ✅ Always on | ✅ Always on | ❌ Limited |
+# Navigate to project directory
+cd EduMind-AI-Virtual-Teacher
 
-### Key Advantages:
-1. 🎯 **Autonomous Teaching System** - Not just Q&A, full lesson planning with memory
-2. 🧠 **Adaptive Learning** - BKT algorithm personalizes difficulty in real-time
-3. 🌍 **Social Impact** - Makes quality education accessible to 260M underserved students
-4. 💰 **Affordable** - 30× cheaper than traditional tutoring
-5. 🚀 **Production Ready** - Live platform serving real users
+# Install dependencies
+npm install
+```
+
+### Environment Setup
+
+Create a `.env` file with your API keys:
+
+```env
+GEMINI_API_KEY=your_gemini_api_key
+GOOGLE_TTS_API_KEY=your_google_tts_key
+FIREBASE_CONFIG=your_firebase_config
+STRIPE_SECRET_KEY=your_stripe_key
+```
 
 ---
 
-## 🚀 Try It Now
+## 🚀 Usage
 
-<div align="center">
-
-### 🎬 [**GitHub Code**](https://github.com/abubokkor-cse/EduMind)
-
-</div>
+```bash
+# Start development server
+npm start
+```
 
 ### Quick Start (2 Minutes)
-1. Clone the repository and run locally
+
+1. Run `npm start` to start the server
 2. Click **"Guest Mode"** (no signup needed)
 3. Try voice: Click 🎤 and say *"Teach me Physics"*
 4. Try quiz: Type *"Give me 5 MCQs on Newton's Laws"*
 5. Try image: Type *"Draw a diagram of photosynthesis in Bengali"*
 
-| Resource | Link |
-|----------|------|
-| 💻 **Source Code** | [GitHub Repository](https://github.com/abubokkor-cse/EduMind) |
-| 📱 **Documentation** | [Technical Docs](./TECHNICAL-DOCUMENTATION.md) |
-
----
-
-## 📊 Tech Stack
-
-```
-AI Engine   🏆 Gemini 3 Flash Preview (Chat/Quiz/Research)
-            🏆 Gemini 3 Pro Image (Bengali Diagrams)
-            🏆 Gemini 2.5 Flash Native Audio (Live Voice API)
-Frontend    Three.js (3D Avatars) • Vanilla JS • CSS3 Liquid Glass
-Voice       Google Cloud TTS (50+ Languages) • Web Speech API
-Algorithm   Bayesian Knowledge Tracing (BKT) - 85% accuracy
-Backend     Firebase Auth • Firestore • IndexedDB (offline)
-Payments    Stripe Integration • Credits System
-Deployment  Vercel (Edge Functions) • CDN
-```
-
-### 🎯 Gemini 3 API Usage
+### API Usage Example
 
 ```javascript
 // Multi-Model Orchestration
@@ -269,13 +249,43 @@ updateMastery(topic, correctness) {
 
 ---
 
-## 🛠️ Quick Start
+## 📊 Tech Stack
 
-```bash
-git clone https://github.com/abubokkor-cse/EduMind.git
-cd EduMind && npm install
-npm start
 ```
+AI Engine   🏆 Gemini 3 Flash Preview (Chat/Quiz/Research)
+            🏆 Gemini 3 Pro Image (Bengali Diagrams)
+            🏆 Gemini 2.5 Flash Native Audio (Live Voice API)
+Frontend    Three.js (3D Avatars) • Vanilla JS • CSS3 Liquid Glass
+Voice       Google Cloud TTS (50+ Languages) • Web Speech API
+Algorithm   Bayesian Knowledge Tracing (BKT) - 85% accuracy
+Backend     Firebase Auth • Firestore • IndexedDB (offline)
+Payments    Stripe Integration • Credits System
+Deployment  Vercel (Edge Functions) • CDN
+```
+
+---
+
+## � Why Choose EduMind?
+
+### Comparison with Existing Solutions
+
+| Feature | EduMind | Generic AI Chatbot | Khan Academy | Private Tutors |
+|---------|:-------:|:------------------:|:------------:|:--------------:|
+| **Real-Time Voice** | ✅ Gemini Live API | ❌ Text only | ❌ Pre-recorded | ✅ Human |
+| **Multi-Model AI** | ✅ 3 Gemini models | ❌ Single API | ❌ N/A | ❌ N/A |
+| **Adaptive Learning** | ✅ BKT algorithm | ❌ No tracking | ⚠️ Basic | ✅ Expert |
+| **Emotional AI** | ✅ 8 expressions | ❌ Text only | ❌ Video only | ✅ Human |
+| **Bengali Support** | ✅ Native | ⚠️ Translation | ❌ English only | ✅ Native |
+| **Cost/Session** | ৳0.33 | $0.50+ | Free (ads) | ৳500+ |
+| **24/7 Availability** | ✅ Always on | ✅ Always on | ✅ Always on | ❌ Limited |
+
+### Key Advantages
+
+1. 🎯 **Autonomous Teaching System** - Not just Q&A, full lesson planning with memory
+2. 🧠 **Adaptive Learning** - BKT algorithm personalizes difficulty in real-time
+3. 🌍 **Social Impact** - Makes quality education accessible to 260M underserved students
+4. 💰 **Affordable** - 30× cheaper than traditional tutoring
+5. 🚀 **Production Ready** - Live platform serving real users
 
 ---
 
@@ -300,11 +310,45 @@ npm start
 
 ---
 
+## 🤝 Contributing
+
+Contributions are welcome! Here's how you can help:
+
+1. **Fork** the repository
+2. **Create** a feature branch (`git checkout -b feature/amazing-feature`)
+3. **Commit** your changes (`git commit -m 'Add amazing feature'`)
+4. **Push** to the branch (`git push origin feature/amazing-feature`)
+5. **Open** a Pull Request
+
+### Development Guidelines
+
+- Follow existing code style
+- Add tests for new features
+- Update documentation as needed
+- Ensure all tests pass before submitting
+
+---
+
 ## 📄 License
 
-MIT License - See [LICENSE](LICENSE) file for details.
+This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
 
 Free to use, modify, and distribute with attribution.
+
+---
+
+## 📧 Contact
+
+**Maintainer:** Abu Bokkor  
+**Email:** abubokkor.cse@gmail.com  
+**GitHub:** [@abubokkor-cse](https://github.com/abubokkor-cse)
+
+### Project Links
+
+| Resource | Link |
+|----------|------|
+| 💻 **Source Code** | [GitHub Repository](https://github.com/abubokkor-cse/EduMind-AI-Virtual-Teacher) |
+| 📱 **Documentation** | [Technical Docs](./TECHNICAL-DOCUMENTATION.md) |
 
 ---
 
