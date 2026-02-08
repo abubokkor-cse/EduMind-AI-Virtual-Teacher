@@ -337,9 +337,16 @@ If a student asks to "draw" or "generate an image", tell them to use the image g
                     this.ws.send(JSON.stringify(setupMessage));
                 };
 
-                this.ws.onmessage = (event) => {
+                this.ws.onmessage = async (event) => {
                     try {
-                        const data = JSON.parse(event.data);
+                        // Handle both Blob and text messages
+                        let text;
+                        if (event.data instanceof Blob) {
+                            text = await event.data.text();
+                        } else {
+                            text = event.data;
+                        }
+                        const data = JSON.parse(text);
                         this.handleMessage(data);
                     } catch (e) {
                         console.error('Failed to parse message:', e);

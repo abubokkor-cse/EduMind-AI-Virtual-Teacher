@@ -8177,10 +8177,7 @@ async function startLiveSession() {
         stopVoiceInput();
     }
 
-    // Stop any TTS
-    if (isSpeaking) {
-        stopSpeaking();
-    }
+    // Stop any TTS\n    if (isSpeaking) {\n        isSpeaking = false;\n        if (currentAudio) {\n            currentAudio.pause();\n            currentAudio = null;\n        }\n    }
 
     try {
         // API key will be fetched from serverless endpoint if not provided locally
