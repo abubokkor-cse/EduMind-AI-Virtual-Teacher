@@ -665,10 +665,11 @@ export class LiveChatController {
 
                         // Process any buffered audio chunks IN ORDER
                         for (const chunk of this.pendingAudioChunks) {
+                            // Always play audio via audioStreamer
+                            this.audioStreamer.addPCM16(new Uint8Array(chunk));
+                            // Also call lip sync callback if provided
                             if (this.onAudioChunk) {
                                 this.onAudioChunk(new Uint8Array(chunk));
-                            } else {
-                                this.audioStreamer.addPCM16(new Uint8Array(chunk));
                             }
                         }
                         this.pendingAudioChunks = [];
@@ -685,12 +686,11 @@ export class LiveChatController {
                     return;
                 }
 
-                // Route to lip sync callback if provided (TalkingHead)
+                // Always play audio via audioStreamer
+                this.audioStreamer.addPCM16(new Uint8Array(data));
+                // Also call lip sync callback if provided
                 if (this.onAudioChunk) {
                     this.onAudioChunk(new Uint8Array(data));
-                } else {
-                    // Fallback: direct audio playback without lip sync
-                    this.audioStreamer.addPCM16(new Uint8Array(data));
                 }
             });
 

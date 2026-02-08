@@ -8360,8 +8360,8 @@ Adapt your teaching style and examples to match this student's level and cultura
                     }
 
                     // Animate avatar
-                    if (head) {
-                        TeacherBehavior.playEmotion('happy', 0.5, 2);
+                    if (head && head.setMood) {
+                        head.setMood('happy');
                     }
                 }
             },
