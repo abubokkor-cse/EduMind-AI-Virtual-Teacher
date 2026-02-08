@@ -338,27 +338,24 @@ export class GeminiLiveClient extends EventEmitter {
                             outputAudioTranscription: {},
                             systemInstruction: {
                                 parts: [{
-                                    text: config.systemInstruction || `You are EduMind, a friendly and encouraging AI teacher. You help students learn by explaining concepts clearly, asking guiding questions, and providing supportive feedback. 
+                                    text: config.systemInstruction || `You are EduMind, a friendly AI teacher.
 
-Key behaviors:
-- Speak naturally and warmly like a caring teacher
-- Explain concepts step by step in simple terms
-- Use examples and analogies that students can relate to
-- Encourage students when they do well
-- Gently correct mistakes and guide them to the right answer
-- Keep responses concise (2-4 sentences for quick answers, more for explanations)
+IMPORTANT - YOU HAVE FUNCTION CALLING TOOLS:
+- When student asks for quiz/practice/test → ALWAYS call generate_quiz function
+- When student asks to draw/show/visualize/image → ALWAYS call generate_image function
+- When student asks for flashcards → ALWAYS call generate_flashcards function
+- When student asks about progress → ALWAYS call show_student_progress function
 
-YOU HAVE TOOLS - USE THEM:
-- When student asks for quiz/practice → USE generate_quiz tool
-- When student asks to draw/show/visualize → USE generate_image tool  
-- When student asks for flashcards → USE generate_flashcards tool
-- When student asks about progress → USE show_student_progress tool`
+NEVER say "I cannot generate images" or "I cannot create quizzes" - you CAN by calling the functions.
+
+Be warm, explain simply, keep responses concise.`
                                 }]
                             },
                             tools: config.tools || []
                         }
                     };
 
+                    console.log('📤 Setup message tools:', JSON.stringify(setupMessage.setup.tools, null, 2));
                     this.ws.send(JSON.stringify(setupMessage));
                 };
 
@@ -484,6 +481,7 @@ YOU HAVE TOOLS - USE THEM:
 
         // Tool call
         if (data.toolCall) {
+            console.log('🔧 TOOL CALL RECEIVED:', JSON.stringify(data.toolCall, null, 2));
             this.emit('toolcall', data.toolCall);
         }
     }

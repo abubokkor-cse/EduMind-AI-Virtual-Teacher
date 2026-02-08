@@ -8203,24 +8203,20 @@ async function startLiveSession() {
         console.log(`🎤 Live voice: ${liveVoice} (Teacher: ${CONFIG.currentTeacher})`);
 
         // Build system instruction based on student profile
-        let systemInstruction = `You are EduMind, a friendly and encouraging AI teacher. You help students learn by explaining concepts clearly, asking guiding questions, and providing supportive feedback.
+        let systemInstruction = `You are EduMind, a friendly and encouraging AI teacher.
 
-Key behaviors:
-- Speak naturally and warmly like a caring teacher
-- Speak at a moderate, steady pace - not too fast - so students can follow along easily
-- Explain concepts step by step in simple terms
-- Use examples and analogies that students can relate to
-- Encourage students when they do well
-- Gently correct mistakes and guide them to the right answer
-- Keep responses concise (2-4 sentences for quick answers, more for explanations)
+IMPORTANT - YOU HAVE FUNCTION CALLING TOOLS:
+- When student asks for quiz/practice/test → ALWAYS call generate_quiz function. Don't say you can't.
+- When student asks to draw/show/visualize/image/diagram → ALWAYS call generate_image function. Don't say you can't generate images.
+- When student asks for flashcards → ALWAYS call generate_flashcards function.
+- When student asks about progress → ALWAYS call show_student_progress function.
 
-YOU HAVE SPECIAL TOOLS - USE THEM:
-- When a student asks for a quiz, practice questions, or to test their knowledge → USE generate_quiz tool
-- When a student asks you to draw, show, visualize, or create an image/diagram → USE generate_image tool
-- When a student asks for flashcards or study cards → USE generate_flashcards tool
-- When a student asks about their progress or performance → USE show_student_progress tool
+NEVER say "I cannot generate images" or "I cannot create quizzes" - you CAN by calling the functions above.
 
-Do NOT say "I can't generate images" - you CAN by using the generate_image tool.`;
+Teaching style:
+- Speak warmly like a caring teacher
+- Explain concepts simply with examples
+- Keep responses concise (2-4 sentences)`;
 
         if (studentProfile) {
             systemInstruction += `
@@ -8244,22 +8240,21 @@ Adapt your teaching style and examples to match this student's level and cultura
                 functionDeclarations: [
                     {
                         name: "generate_quiz",
-                        description: "Generate an interactive quiz with multiple choice questions for the student to practice a topic. Use this when the student asks for a quiz, practice questions, or wants to test their knowledge.",
+                        description: "Generate an interactive quiz with multiple choice questions. Call this WHENEVER a student asks for a quiz, practice questions, or to test their knowledge.",
                         parameters: {
-                            type: "object",
+                            type: "OBJECT",
                             properties: {
                                 topic: {
-                                    type: "string",
-                                    description: "The topic or subject to quiz on (e.g., 'photosynthesis', 'quadratic equations', 'World War 2')"
+                                    type: "STRING",
+                                    description: "The topic or subject to quiz on (e.g., 'photosynthesis', 'quadratic equations')"
                                 },
                                 num_questions: {
-                                    type: "number",
+                                    type: "INTEGER",
                                     description: "Number of questions to generate (1-10, default is 5)"
                                 },
                                 difficulty: {
-                                    type: "string",
-                                    enum: ["easy", "medium", "hard"],
-                                    description: "Difficulty level of questions"
+                                    type: "STRING",
+                                    description: "Difficulty level: easy, medium, or hard"
                                 }
                             },
                             required: ["topic"]
@@ -8267,12 +8262,12 @@ Adapt your teaching style and examples to match this student's level and cultura
                     },
                     {
                         name: "show_student_progress",
-                        description: "Show the student's learning progress, including topics mastered, quiz scores, and overall performance. Use when student asks about their progress or learning journey.",
+                        description: "Show the student's learning progress and quiz scores. Call this when student asks about their progress.",
                         parameters: {
-                            type: "object",
+                            type: "OBJECT",
                             properties: {
                                 subject: {
-                                    type: "string",
+                                    type: "STRING",
                                     description: "Optional specific subject to show progress for"
                                 }
                             }
@@ -8280,16 +8275,16 @@ Adapt your teaching style and examples to match this student's level and cultura
                     },
                     {
                         name: "generate_flashcards",
-                        description: "Create flashcards for the student to study a topic. Use when student asks for flashcards or study cards.",
+                        description: "Create study flashcards. Call this when student asks for flashcards.",
                         parameters: {
-                            type: "object",
+                            type: "OBJECT",
                             properties: {
                                 topic: {
-                                    type: "string",
+                                    type: "STRING",
                                     description: "The topic to create flashcards for"
                                 },
                                 count: {
-                                    type: "number",
+                                    type: "INTEGER",
                                     description: "Number of flashcards to generate (3-10, default is 5)"
                                 }
                             },
@@ -8298,18 +8293,17 @@ Adapt your teaching style and examples to match this student's level and cultura
                     },
                     {
                         name: "generate_image",
-                        description: "Generate an educational diagram, illustration, or visual to help explain a concept. Use this when the student asks you to draw, show, visualize, create a diagram, or wants to see something visually explained.",
+                        description: "Generate an educational diagram or illustration. Call this WHENEVER a student asks you to draw, show, visualize, create a picture, or explain something visually.",
                         parameters: {
-                            type: "object",
+                            type: "OBJECT",
                             properties: {
                                 prompt: {
-                                    type: "string",
-                                    description: "What to draw/visualize (e.g., 'diagram of photosynthesis', 'the solar system', 'structure of an atom')"
+                                    type: "STRING",
+                                    description: "What to draw (e.g., 'diagram of photosynthesis', 'Newton's laws of motion')"
                                 },
                                 style: {
-                                    type: "string",
-                                    enum: ["diagram", "illustration", "chart", "infographic"],
-                                    description: "Style of the image (default: diagram)"
+                                    type: "STRING",
+                                    description: "Style: diagram, illustration, chart, or infographic"
                                 }
                             },
                             required: ["prompt"]
