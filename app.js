@@ -8644,17 +8644,41 @@ Return ONLY valid JSON array:
             },
 
             onUserTranscript: (text, isComplete) => {
-                // Show user speech in chat
+                // Show user speech in chat IMMEDIATELY
                 if (text && text.trim()) {
                     console.log('🎤 User transcript:', text, 'complete:', isComplete);
 
-                    // Accumulate partial transcripts
                     if (!isComplete) {
-                        window.liveUserPartialTranscript = (window.liveUserPartialTranscript || '') + text;
+                        // Partial transcript - accumulate but also show immediately
+                        const prevPartial = window.liveUserPartialTranscript || '';
+                        window.liveUserPartialTranscript = prevPartial + text;
+                        
+                        // Update or create the temporary user message immediately
+                        const existingPartial = document.getElementById('live-user-partial');
+                        if (existingPartial) {
+                            existingPartial.querySelector('.message-content').textContent = window.liveUserPartialTranscript;
+                        } else {
+                            // Create new partial message immediately
+                            const chatContainer = document.getElementById('chat-container') || document.querySelector('.chat-messages');
+                            if (chatContainer) {
+                                const partialDiv = document.createElement('div');
+                                partialDiv.id = 'live-user-partial';
+                                partialDiv.className = 'chat-message user-message';
+                                partialDiv.innerHTML = `<div class="message-content">${window.liveUserPartialTranscript}</div>`;
+                                chatContainer.appendChild(partialDiv);
+                                chatContainer.scrollTop = chatContainer.scrollHeight;
+                            }
+                        }
                     } else {
-                        // Complete transcript - show the full accumulated text
+                        // Complete transcript - finalize the message
                         const fullText = window.liveUserPartialTranscript || text;
                         window.liveUserPartialTranscript = ''; // Reset
+
+                        // Remove partial message if exists
+                        const existingPartial = document.getElementById('live-user-partial');
+                        if (existingPartial) {
+                            existingPartial.remove();
+                        }
 
                         console.log('🎤 User said (final):', fullText);
                         addMessageToChat(fullText, "user");
