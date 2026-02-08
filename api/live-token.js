@@ -25,6 +25,6 @@ module.exports = async function handler(req, res) {
     // The key is not exposed in frontend source code
     return res.status(200).json({
         apiKey: GEMINI_API_KEY,
-        model: 'models/gemini-2.0-flash-live-001'
+        model: 'models/gemini-2.0-flash-exp'
     });
 }
