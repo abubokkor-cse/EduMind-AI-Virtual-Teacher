@@ -21,6 +21,14 @@
   </tr>
 </table>
 
+### 🎭 Human-Like Realistic AI Teacher
+
+<p align="center">
+  <img src="assets/images/project-2.png" alt="Human-Like Realistic AI Teacher" width="80%"/>
+</p>
+
+<p align="center"><i>More realistic, human-like 3D avatar for an immersive learning experience</i></p>
+
 ---
 
 ## 📖 Description
@@ -51,9 +59,8 @@ EduMind leverages the **complete Gemini 3 model family** for multimodal teaching
 | 🗣️ **Voice-First (Gemini Live API)** | Real-time voice with <1200ms latency |
 | 📚 **5 Learning Modes** | Chat, Quiz, Image, Research, Curriculum |
 | 🧠 **Adaptive Learning** | BKT algorithm tracks mastery (85% accuracy) |
-| 🌍 **50+ Languages** | Google Cloud TTS for natural voice |
+| 🌍 **70+ Languages** | Google Cloud TTS for natural voice |
 | 🖼️ **AI Images** | Bengali diagrams via Gemini 3 Pro Image |
-| 💰 **Affordable** | ৳0.33/session (30× cheaper than tutors) |
 
 ---
 
@@ -119,7 +126,7 @@ graph TB
     subgraph API["Gemini 3 API Services"]
         M[Gemini 3 Flash Preview<br/>Chat + Quiz + Research]
         N[Gemini 3 Pro Image<br/>Bengali Diagram Generation]
-        O[Google Cloud TTS<br/>50+ Languages]
+        O[Google Cloud TTS<br/>70+ Languages]
         P1[Gemini 2.5 Flash Audio<br/>Live API Voice]
     end
 
@@ -178,7 +185,7 @@ graph TB
 - 🤖 **Multi-Model Orchestration** - Smart routing between Flash, Pro Image, and Audio models
 - 🎯 **Autonomous Teaching Agent** - Not just Q&A - full lesson planning with BKT feedback loops
 - 📊 **1M Token Context** - Processes entire textbooks (NCTB Class 6-12) without chunking
-- 🌍 **Multimodal Output** - Text → Speech (Google Cloud TTS 50+ languages) + Avatar emotion mapping
+- 🌍 **Multimodal Output** - Text → Speech (Google Cloud TTS 70+ languages) + Avatar emotion mapping
 - 💰 **Production-Ready** - Firebase auth, Stripe payments, real user analytics
 
 ---
@@ -256,36 +263,12 @@ AI Engine   🏆 Gemini 3 Flash Preview (Chat/Quiz/Research)
             🏆 Gemini 3 Pro Image (Bengali Diagrams)
             🏆 Gemini 2.5 Flash Native Audio (Live Voice API)
 Frontend    Three.js (3D Avatars) • Vanilla JS • CSS3 Liquid Glass
-Voice       Google Cloud TTS (50+ Languages) • Web Speech API
+Voice       Google Cloud TTS (70+ Languages) • Web Speech API
 Algorithm   Bayesian Knowledge Tracing (BKT) - 85% accuracy
 Backend     Firebase Auth • Firestore • IndexedDB (offline)
 Payments    Stripe Integration • Credits System
 Deployment  Vercel (Edge Functions) • CDN
 ```
-
----
-
-## � Why Choose EduMind?
-
-### Comparison with Existing Solutions
-
-| Feature | EduMind | Generic AI Chatbot | Khan Academy | Private Tutors |
-|---------|:-------:|:------------------:|:------------:|:--------------:|
-| **Real-Time Voice** | ✅ Gemini Live API | ❌ Text only | ❌ Pre-recorded | ✅ Human |
-| **Multi-Model AI** | ✅ 3 Gemini models | ❌ Single API | ❌ N/A | ❌ N/A |
-| **Adaptive Learning** | ✅ BKT algorithm | ❌ No tracking | ⚠️ Basic | ✅ Expert |
-| **Emotional AI** | ✅ 8 expressions | ❌ Text only | ❌ Video only | ✅ Human |
-| **Bengali Support** | ✅ Native | ⚠️ Translation | ❌ English only | ✅ Native |
-| **Cost/Session** | ৳0.33 | $0.50+ | Free (ads) | ৳500+ |
-| **24/7 Availability** | ✅ Always on | ✅ Always on | ✅ Always on | ❌ Limited |
-
-### Key Advantages
-
-1. 🎯 **Autonomous Teaching System** - Not just Q&A, full lesson planning with memory
-2. 🧠 **Adaptive Learning** - BKT algorithm personalizes difficulty in real-time
-3. 🌍 **Social Impact** - Makes quality education accessible to 260M underserved students
-4. 💰 **Affordable** - 30× cheaper than traditional tutoring
-5. 🚀 **Production Ready** - Live platform serving real users
 
 ---
 
@@ -340,7 +323,7 @@ Free to use, modify, and distribute with attribution.
 ## 📧 Contact
 
 **Maintainer:** Abu Bokkor  
-**Email:** abubokkor.cse@gmail.com  
+**LinkedIn:** [md-abubokkor](https://www.linkedin.com/in/md-abubokkor/)  
 **GitHub:** [@abubokkor-cse](https://github.com/abubokkor-cse)
 
 ### Project Links
