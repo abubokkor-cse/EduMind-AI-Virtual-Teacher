@@ -292,7 +292,7 @@ export class GeminiLiveClient extends EventEmitter {
         this.apiKey = apiKey;
         this.ws = null;
         this.status = 'disconnected';
-        this.model = 'models/gemini-2.5-flash-native-audio-preview-12-2025';
+        this.model = 'models/gemini-2.0-flash-live-001';
         this.config = null;
         this.currentTranscript = '';
         this.userTranscript = '';
@@ -362,7 +362,9 @@ If a student asks to "draw" or "generate an image", tell them to use the image g
                         } else {
                             text = event.data;
                         }
+                        console.log('📩 Raw message received, length:', text.length);
                         const data = JSON.parse(text);
+                        console.log('📩 Parsed message keys:', Object.keys(data));
                         this.handleMessage(data);
                     } catch (e) {
                         console.error('Failed to parse message:', e);
@@ -402,6 +404,7 @@ If a student asks to "draw" or "generate an image", tell them to use the image g
         // Server content
         if (data.serverContent) {
             const content = data.serverContent;
+            console.log('📩 serverContent keys:', Object.keys(content));
 
             // Interrupted
             if (content.interrupted) {
@@ -444,7 +447,9 @@ If a student asks to "draw" or "generate an image", tell them to use the image g
 
             // Model turn with content
             if (content.modelTurn && content.modelTurn.parts) {
+                console.log('📩 modelTurn parts count:', content.modelTurn.parts.length);
                 for (const part of content.modelTurn.parts) {
+                    console.log('📩 Part keys:', Object.keys(part));
                     // Audio data
                     if (part.inlineData && part.inlineData.mimeType?.startsWith('audio/')) {
                         console.log('🔊 Audio received:', part.inlineData.mimeType, 'size:', part.inlineData.data?.length || 0);
