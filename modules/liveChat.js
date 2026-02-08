@@ -1,0 +1,671 @@
+/**
+ * EduMind Live Chat Module
+ * Real-time voice conversation using Gemini Live API
+ * Based on Google's Live API Web Console implementation
+ */
+
+// Audio processing utilities
+function arrayBufferToBase64(buffer) {
+    let binary = '';
+    const bytes = new Uint8Array(buffer);
+    const len = bytes.byteLength;
+    for (let i = 0; i < len; i++) {
+        binary += String.fromCharCode(bytes[i]);
+    }
+    return window.btoa(binary);
+}
+
+function base64ToArrayBuffer(base64) {
+    const binaryString = window.atob(base64);
+    const bytes = new Uint8Array(binaryString.length);
+    for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+    }
+    return bytes.buffer;
+}
+
+// Simple EventEmitter implementation
+class EventEmitter {
+    constructor() {
+        this.events = {};
+    }
+
+    on(event, listener) {
+        if (!this.events[event]) {
+            this.events[event] = [];
+        }
+        this.events[event].push(listener);
+        return this;
+    }
+
+    off(event, listener) {
+        if (!this.events[event]) return this;
+        this.events[event] = this.events[event].filter(l => l !== listener);
+        return this;
+    }
+
+    emit(event, ...args) {
+        if (!this.events[event]) return;
+        this.events[event].forEach(listener => listener(...args));
+    }
+}
+
+/**
+ * Audio Recorder for capturing microphone input
+ */
+export class LiveAudioRecorder extends EventEmitter {
+    constructor(sampleRate = 16000) {
+        super();
+        this.sampleRate = sampleRate;
+        this.stream = null;
+        this.audioContext = null;
+        this.source = null;
+        this.processor = null;
+        this.recording = false;
+    }
+
+    async start() {
+        if (this.recording) return;
+
+        try {
+            this.stream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    channelCount: 1,
+                    sampleRate: this.sampleRate,
+                    echoCancellation: true,
+                    noiseSuppression: true
+                }
+            });
+
+            this.audioContext = new (window.AudioContext || window.webkitAudioContext)({
+                sampleRate: this.sampleRate
+            });
+
+            this.source = this.audioContext.createMediaStreamSource(this.stream);
+
+            // Use ScriptProcessor for audio processing (works in all browsers)
+            this.processor = this.audioContext.createScriptProcessor(4096, 1, 1);
+
+            this.processor.onaudioprocess = (e) => {
+                if (!this.recording) return;
+
+                const inputData = e.inputBuffer.getChannelData(0);
+
+                // Convert Float32 to Int16
+                const int16Array = new Int16Array(inputData.length);
+                for (let i = 0; i < inputData.length; i++) {
+                    const s = Math.max(-1, Math.min(1, inputData[i]));
+                    int16Array[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                }
+
+                // Convert to base64 and emit
+                const base64 = arrayBufferToBase64(int16Array.buffer);
+                this.emit('data', base64);
+
+                // Calculate volume for visualization
+                let sum = 0;
+                for (let i = 0; i < inputData.length; i++) {
+                    sum += inputData[i] * inputData[i];
+                }
+                const volume = Math.sqrt(sum / inputData.length);
+                this.emit('volume', volume);
+            };
+
+            this.source.connect(this.processor);
+            this.processor.connect(this.audioContext.destination);
+
+            this.recording = true;
+            console.log('🎙️ Live audio recorder started');
+
+        } catch (error) {
+            console.error('Failed to start audio recorder:', error);
+            throw error;
+        }
+    }
+
+    stop() {
+        this.recording = false;
+
+        if (this.processor) {
+            this.processor.disconnect();
+            this.processor = null;
+        }
+
+        if (this.source) {
+            this.source.disconnect();
+            this.source = null;
+        }
+
+        if (this.stream) {
+            this.stream.getTracks().forEach(track => track.stop());
+            this.stream = null;
+        }
+
+        if (this.audioContext) {
+            this.audioContext.close();
+            this.audioContext = null;
+        }
+
+        console.log('🛑 Live audio recorder stopped');
+    }
+}
+
+/**
+ * Audio Streamer for playing received audio
+ */
+export class LiveAudioStreamer {
+    constructor(sampleRate = 24000) {
+        this.sampleRate = sampleRate;
+        this.audioContext = null;
+        this.audioQueue = [];
+        this.isPlaying = false;
+        this.scheduledTime = 0;
+        this.bufferSize = 7680;
+        this.initialBufferTime = 0.1;
+        this.onComplete = () => { };
+    }
+
+    async init() {
+        if (!this.audioContext) {
+            this.audioContext = new (window.AudioContext || window.webkitAudioContext)({
+                sampleRate: this.sampleRate
+            });
+        }
+        return this;
+    }
+
+    addPCM16(chunk) {
+        // Convert Uint8Array (PCM16) to Float32Array
+        const float32Array = new Float32Array(chunk.length / 2);
+        const dataView = new DataView(chunk.buffer);
+
+        for (let i = 0; i < chunk.length / 2; i++) {
+            const int16 = dataView.getInt16(i * 2, true);
+            float32Array[i] = int16 / 32768;
+        }
+
+        // Add to queue in chunks
+        let processingBuffer = float32Array;
+        while (processingBuffer.length >= this.bufferSize) {
+            const buffer = processingBuffer.slice(0, this.bufferSize);
+            this.audioQueue.push(buffer);
+            processingBuffer = processingBuffer.slice(this.bufferSize);
+        }
+
+        if (processingBuffer.length > 0) {
+            this.audioQueue.push(processingBuffer);
+        }
+
+        if (!this.isPlaying) {
+            this.isPlaying = true;
+            this.scheduledTime = this.audioContext.currentTime + this.initialBufferTime;
+            this.scheduleNextBuffer();
+        }
+    }
+
+    scheduleNextBuffer() {
+        const SCHEDULE_AHEAD_TIME = 0.2;
+
+        while (
+            this.audioQueue.length > 0 &&
+            this.scheduledTime < this.audioContext.currentTime + SCHEDULE_AHEAD_TIME
+        ) {
+            const audioData = this.audioQueue.shift();
+            const audioBuffer = this.audioContext.createBuffer(1, audioData.length, this.sampleRate);
+            audioBuffer.getChannelData(0).set(audioData);
+
+            const source = this.audioContext.createBufferSource();
+            source.buffer = audioBuffer;
+            source.connect(this.audioContext.destination);
+
+            source.start(this.scheduledTime);
+            this.scheduledTime += audioBuffer.duration;
+
+            // Handle completion
+            if (this.audioQueue.length === 0) {
+                source.onended = () => {
+                    if (this.audioQueue.length === 0) {
+                        this.isPlaying = false;
+                        this.onComplete();
+                    }
+                };
+            }
+        }
+
+        if (this.audioQueue.length > 0) {
+            requestAnimationFrame(() => this.scheduleNextBuffer());
+        }
+    }
+
+    stop() {
+        this.audioQueue = [];
+        this.isPlaying = false;
+    }
+
+    resume() {
+        if (this.audioContext && this.audioContext.state === 'suspended') {
+            this.audioContext.resume();
+        }
+    }
+}
+
+/**
+ * Gemini Live API Client
+ */
+export class GeminiLiveClient extends EventEmitter {
+    constructor(apiKey) {
+        super();
+        this.apiKey = apiKey;
+        this.ws = null;
+        this.status = 'disconnected';
+        this.model = 'models/gemini-2.5-flash-native-audio-preview';
+        this.config = null;
+        this.currentTranscript = '';
+    }
+
+    async connect(config = {}) {
+        if (this.status === 'connected' || this.status === 'connecting') {
+            return false;
+        }
+
+        this.status = 'connecting';
+        this.config = config;
+
+        const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key=${this.apiKey}`;
+
+        return new Promise((resolve, reject) => {
+            try {
+                this.ws = new WebSocket(wsUrl);
+
+                this.ws.onopen = () => {
+                    console.log('🔗 WebSocket connected');
+
+                    // Send setup message
+                    const setupMessage = {
+                        setup: {
+                            model: this.model,
+                            generation_config: {
+                                response_modalities: ["AUDIO"],
+                                speech_config: {
+                                    voice_config: {
+                                        prebuilt_voice_config: {
+                                            voice_name: config.voiceName || "Aoede"
+                                        }
+                                    }
+                                }
+                            },
+                            system_instruction: {
+                                parts: [{
+                                    text: config.systemInstruction || `You are EduMind, a friendly and encouraging AI teacher. You help students learn by explaining concepts clearly, asking guiding questions, and providing supportive feedback. 
+
+Key behaviors:
+- Speak naturally and warmly like a caring teacher
+- Explain concepts step by step in simple terms
+- Use examples and analogies that students can relate to
+- Encourage students when they do well
+- Gently correct mistakes and guide them to the right answer
+- Keep responses concise (2-4 sentences for quick answers, more for explanations)
+- You can generate quizzes when students ask for practice
+- You can explain images and diagrams when students share them
+
+If a student asks to "draw" or "generate an image", tell them to use the image generation button or type "draw [topic]" in the chat.`
+                                }]
+                            },
+                            tools: config.tools || []
+                        }
+                    };
+
+                    this.ws.send(JSON.stringify(setupMessage));
+                };
+
+                this.ws.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        this.handleMessage(data);
+                    } catch (e) {
+                        console.error('Failed to parse message:', e);
+                    }
+                };
+
+                this.ws.onerror = (error) => {
+                    console.error('WebSocket error:', error);
+                    this.status = 'disconnected';
+                    this.emit('error', error);
+                    reject(error);
+                };
+
+                this.ws.onclose = (event) => {
+                    console.log('WebSocket closed:', event.reason);
+                    this.status = 'disconnected';
+                    this.emit('close', event);
+                };
+
+            } catch (error) {
+                this.status = 'disconnected';
+                reject(error);
+            }
+        });
+    }
+
+    handleMessage(data) {
+        // Setup complete
+        if (data.setupComplete) {
+            console.log('✅ Live API setup complete');
+            this.status = 'connected';
+            this.emit('open');
+            this.emit('setupcomplete');
+            return;
+        }
+
+        // Server content
+        if (data.serverContent) {
+            const content = data.serverContent;
+
+            // Interrupted
+            if (content.interrupted) {
+                console.log('⚠️ Response interrupted');
+                this.emit('interrupted');
+                return;
+            }
+
+            // Turn complete
+            if (content.turnComplete) {
+                console.log('✅ Turn complete');
+                this.emit('turncomplete');
+
+                // Emit the complete transcript
+                if (this.currentTranscript) {
+                    this.emit('transcript', this.currentTranscript);
+                    this.currentTranscript = '';
+                }
+                return;
+            }
+
+            // Model turn with content
+            if (content.modelTurn && content.modelTurn.parts) {
+                for (const part of content.modelTurn.parts) {
+                    // Audio data
+                    if (part.inlineData && part.inlineData.mimeType?.startsWith('audio/')) {
+                        const audioData = base64ToArrayBuffer(part.inlineData.data);
+                        this.emit('audio', audioData);
+                    }
+
+                    // Text content
+                    if (part.text) {
+                        this.currentTranscript += part.text;
+                        this.emit('content', { text: part.text });
+                    }
+                }
+            }
+        }
+
+        // Tool call
+        if (data.toolCall) {
+            this.emit('toolcall', data.toolCall);
+        }
+    }
+
+    /**
+     * Send realtime audio input
+     */
+    sendAudio(base64Audio) {
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+            const message = {
+                realtimeInput: {
+                    mediaChunks: [{
+                        mimeType: "audio/pcm;rate=16000",
+                        data: base64Audio
+                    }]
+                }
+            };
+            this.ws.send(JSON.stringify(message));
+        }
+    }
+
+    /**
+     * Send text message
+     */
+    sendText(text) {
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+            const message = {
+                clientContent: {
+                    turns: [{
+                        role: "user",
+                        parts: [{ text }]
+                    }],
+                    turnComplete: true
+                }
+            };
+            this.ws.send(JSON.stringify(message));
+            console.log('📤 Sent text:', text);
+        }
+    }
+
+    /**
+     * Send image with optional text
+     */
+    sendImage(base64Image, mimeType = 'image/jpeg', text = '') {
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+            const parts = [];
+
+            if (text) {
+                parts.push({ text });
+            }
+
+            parts.push({
+                inlineData: {
+                    mimeType,
+                    data: base64Image
+                }
+            });
+
+            const message = {
+                clientContent: {
+                    turns: [{
+                        role: "user",
+                        parts
+                    }],
+                    turnComplete: true
+                }
+            };
+            this.ws.send(JSON.stringify(message));
+            console.log('📤 Sent image');
+        }
+    }
+
+    /**
+     * Send tool response
+     */
+    sendToolResponse(functionResponses) {
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+            const message = {
+                toolResponse: {
+                    functionResponses
+                }
+            };
+            this.ws.send(JSON.stringify(message));
+        }
+    }
+
+    disconnect() {
+        if (this.ws) {
+            this.ws.close();
+            this.ws = null;
+        }
+        this.status = 'disconnected';
+        console.log('🔌 Disconnected from Live API');
+    }
+
+    isConnected() {
+        return this.status === 'connected' && this.ws?.readyState === WebSocket.OPEN;
+    }
+}
+
+/**
+ * EduMind Live Chat Controller
+ * Manages the Live API session with audio streaming
+ */
+export class LiveChatController {
+    constructor(apiKey, options = {}) {
+        this.apiKey = apiKey;
+        this.options = options;
+
+        this.client = null;
+        this.audioRecorder = new LiveAudioRecorder();
+        this.audioStreamer = new LiveAudioStreamer();
+
+        this.isActive = false;
+        this.isMuted = false;
+        this.isAISpeaking = false;
+
+        // Callbacks
+        this.onUserSpeaking = options.onUserSpeaking || (() => { });
+        this.onAIResponse = options.onAIResponse || (() => { });
+        this.onStatusChange = options.onStatusChange || (() => { });
+        this.onVolumeChange = options.onVolumeChange || (() => { });
+        this.onTranscript = options.onTranscript || (() => { });
+        this.onError = options.onError || (() => { });
+    }
+
+    async start() {
+        if (this.isActive) return;
+
+        try {
+            this.onStatusChange('connecting');
+
+            // Initialize client
+            this.client = new GeminiLiveClient(this.apiKey);
+
+            // Initialize audio streamer
+            await this.audioStreamer.init();
+
+            // Set up event handlers
+            this.client.on('open', () => {
+                console.log('🎉 Live chat connected');
+                this.isActive = true;
+                this.onStatusChange('connected');
+            });
+
+            this.client.on('audio', (data) => {
+                this.isAISpeaking = true;
+                this.audioStreamer.addPCM16(new Uint8Array(data));
+            });
+
+            this.client.on('content', (content) => {
+                if (content.text) {
+                    this.onAIResponse(content.text, false);
+                }
+            });
+
+            this.client.on('transcript', (transcript) => {
+                this.onTranscript(transcript);
+                this.onAIResponse(transcript, true);
+            });
+
+            this.client.on('turncomplete', () => {
+                this.isAISpeaking = false;
+            });
+
+            this.client.on('interrupted', () => {
+                this.audioStreamer.stop();
+                this.isAISpeaking = false;
+            });
+
+            this.client.on('error', (error) => {
+                console.error('Live API error:', error);
+                this.onError(error);
+            });
+
+            this.client.on('close', () => {
+                this.isActive = false;
+                this.onStatusChange('disconnected');
+            });
+
+            // Audio streamer complete callback
+            this.audioStreamer.onComplete = () => {
+                this.isAISpeaking = false;
+            };
+
+            // Connect to Live API
+            await this.client.connect({
+                systemInstruction: this.options.systemInstruction,
+                voiceName: this.options.voiceName || "Aoede"
+            });
+
+            // Start audio recording
+            this.audioRecorder.on('data', (base64) => {
+                if (!this.isMuted && this.isActive) {
+                    this.client.sendAudio(base64);
+                }
+            });
+
+            this.audioRecorder.on('volume', (volume) => {
+                this.onVolumeChange(volume);
+                if (volume > 0.01 && !this.isMuted) {
+                    this.onUserSpeaking(true);
+                }
+            });
+
+            await this.audioRecorder.start();
+
+        } catch (error) {
+            console.error('Failed to start live chat:', error);
+            this.onError(error);
+            this.onStatusChange('error');
+            throw error;
+        }
+    }
+
+    stop() {
+        this.isActive = false;
+
+        this.audioRecorder.stop();
+        this.audioStreamer.stop();
+
+        if (this.client) {
+            this.client.disconnect();
+            this.client = null;
+        }
+
+        this.onStatusChange('disconnected');
+    }
+
+    toggleMute() {
+        this.isMuted = !this.isMuted;
+        return this.isMuted;
+    }
+
+    setMuted(muted) {
+        this.isMuted = muted;
+    }
+
+    /**
+     * Send a text message in Live mode
+     */
+    sendText(text) {
+        if (this.client && this.isActive) {
+            this.client.sendText(text);
+        }
+    }
+
+    /**
+     * Send an image with optional text
+     */
+    sendImage(base64Image, mimeType = 'image/jpeg', text = '') {
+        if (this.client && this.isActive) {
+            this.client.sendImage(base64Image, mimeType, text);
+        }
+    }
+
+    /**
+     * Resume audio context (needed after user interaction)
+     */
+    resumeAudio() {
+        this.audioStreamer.resume();
+    }
+}
+
+// Export default instance creator
+export function createLiveChatController(apiKey, options) {
+    return new LiveChatController(apiKey, options);
+}
