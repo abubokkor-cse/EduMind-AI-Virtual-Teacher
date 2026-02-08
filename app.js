@@ -8231,15 +8231,14 @@ Adapt your teaching style and examples to match this student's level and cultura
             voiceName: liveVoice,
             systemInstruction: systemInstruction,
 
-            // TalkingHead Lip Sync Integration - Random mouth animation during streaming
-            onStreamStart: async () => {
-                console.log('🎤 Live audio stream starting - initializing lip sync');
+            // Simple lip sync animation - random mouth movement during audio stream
+            onStreamStart: () => {
+                console.log('🎤 Live audio stream starting - starting lip animation');
                 if (head) {
-                    // Set speaking state for body animations
                     head.stateName = 'speaking';
                     head.isSpeaking = true;
                     
-                    // Start random mouth animation (viseme cycling)
+                    // Start random mouth animation immediately
                     const visemes = ['aa', 'E', 'I', 'O', 'U', 'PP', 'FF', 'TH', 'DD', 'kk', 'CH', 'SS', 'nn', 'RR', 'sil'];
                     let lastViseme = 'sil';
                     
@@ -8248,43 +8247,34 @@ Adapt your teaching style and examples to match this student's level and cultura
                             clearInterval(window.liveApiMouthInterval);
                             return;
                         }
-                        
-                        // Pick a random viseme (weighted towards vowels for more natural look)
                         const vowels = ['aa', 'E', 'I', 'O', 'U'];
                         const useVowel = Math.random() > 0.4;
                         const newViseme = useVowel 
                             ? vowels[Math.floor(Math.random() * vowels.length)]
                             : visemes[Math.floor(Math.random() * visemes.length)];
-                        
-                        // Reset previous viseme and set new one
                         if (head.setValue) {
                             head.setValue('viseme_' + lastViseme, 0, 50);
                             head.setValue('viseme_' + newViseme, 0.7 + Math.random() * 0.3, 80);
                             lastViseme = newViseme;
                         }
-                    }, 100); // Update every 100ms for smooth animation
+                    }, 100);
                     
-                    // Also do hand gestures
-                    if (head.speakWithHands) {
-                        head.speakWithHands();
-                    }
-                    
-                    console.log('✅ Random mouth animation started');
+                    if (head.speakWithHands) head.speakWithHands();
+                    console.log('✅ Lip animation started');
                 }
             },
 
             onAudioChunk: (pcmData) => {
-                // Keep the speaking state active while receiving audio
+                // Audio plays via Live API native audio - just keep speaking state
                 if (head) {
                     head.isSpeaking = true;
-                    head.stateName = 'speaking';
                 }
             },
 
             onStreamEnd: () => {
                 console.log('🛑 Live audio stream ended');
                 if (head) {
-                    // Stop random mouth animation
+                    // Stop mouth animation
                     if (window.liveApiMouthInterval) {
                         clearInterval(window.liveApiMouthInterval);
                         window.liveApiMouthInterval = null;
@@ -8296,11 +8286,11 @@ Adapt your teaching style and examples to match this student's level and cultura
                         visemes.forEach(v => head.setValue('viseme_' + v, 0, 200));
                     }
                     
-                    // Reset state
                     head.isSpeaking = false;
                     head.stateName = 'idle';
-                    
-                    console.log('✅ Mouth animation stopped, reset to idle');
+                    console.log('✅ Lip animation stopped');
+                }
+            },
                 }
             },
 
