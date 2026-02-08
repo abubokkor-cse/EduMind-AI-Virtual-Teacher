@@ -654,13 +654,16 @@ export class LiveChatController {
                     this.streamReady = false;
                     this.pendingAudioChunks = [];
 
+                    // Add the FIRST chunk to the buffer too (it won't be handled at the end)
+                    this.pendingAudioChunks.push(data);
+
                     // Wait for stream to initialize
                     try {
                         await this.onStreamStart();
                         this.streamReady = true;
                         console.log('🔊 Stream ready, processing buffered audio chunks:', this.pendingAudioChunks.length);
 
-                        // Process any buffered audio chunks
+                        // Process any buffered audio chunks IN ORDER
                         for (const chunk of this.pendingAudioChunks) {
                             if (this.onAudioChunk) {
                                 this.onAudioChunk(new Uint8Array(chunk));
@@ -673,6 +676,7 @@ export class LiveChatController {
                         console.error('Failed to start stream:', e);
                         this.streamReady = true; // Continue anyway
                     }
+                    return; // First chunk already processed above
                 }
 
                 // If stream not ready yet, buffer the chunk

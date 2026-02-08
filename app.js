@@ -8239,31 +8239,74 @@ Adapt your teaching style and examples to match this student's level and cultura
                         // Resume AudioContext if suspended (browser autoplay policy)
                         if (head.audioCtx && head.audioCtx.state === 'suspended') {
                             await head.audioCtx.resume();
-                            console.log('🔊 AudioContext resumed');
+                            console.log('🔊 AudioContext resumed, state:', head.audioCtx.state);
                         }
+
+                        console.log('🔧 TalkingHead audioCtx state:', head.audioCtx?.state, 'sampleRate:', head.audioCtx?.sampleRate);
+
                         await head.streamStart({
                             sampleRate: 24000,  // Live API outputs 24kHz PCM
+                            lipsyncType: 'words',  // Use word-based lip sync
                             lipsyncLang: 'en',
                             waitForAudioChunks: true
-                        });
-                        console.log('✅ TalkingHead streaming started');
+                        },
+                            // onAudioStart callback
+                            () => {
+                                console.log('🔊 TalkingHead audio playback started');
+                            },
+                            // onAudioEnd callback  
+                            () => {
+                                console.log('🔇 TalkingHead audio playback ended');
+                            });
+
+                        console.log('✅ TalkingHead streaming started, isStreaming:', head.isStreaming, 'workletNode:', !!head.streamWorkletNode);
                     } catch (e) {
                         console.error('❌ Failed to start TalkingHead streaming:', e);
                     }
+                } else {
+                    console.warn('⚠️ No TalkingHead available for lip sync');
                 }
             },
 
             onAudioChunk: (pcmData) => {
                 // Route PCM audio to TalkingHead for lip sync playback
-                if (head && head.streamAudio && head.isStreaming) {
-                    head.streamAudio({ audio: pcmData });
+                if (head && head.streamAudio) {
+                    // Resume AudioContext if needed (browser autoplay policy)
+                    if (head.audioCtx && head.audioCtx.state === 'suspended') {
+                        head.audioCtx.resume().then(() => {
+                            console.log('🔊 AudioContext resumed during chunk');
+                        });
+                    }
+
+                    if (head.isStreaming && head.streamWorkletNode) {
+                        // Calculate chunk duration for lip sync timing
+                        // PCM 16-bit at 24kHz: 2 bytes per sample
+                        const samples = pcmData.length / 2;
+                        const durationMs = (samples / 24000) * 1000;  // ~53ms per 2560 byte chunk
+
+                        // Add simple word data for basic mouth movement
+                        // Using "a" phoneme triggers open mouth viseme
+                        head.streamAudio({
+                            audio: pcmData,
+                            words: ["a"],
+                            wtimes: [0],
+                            wdurations: [durationMs * 0.8]  // 80% of chunk duration
+                        });
+                    } else {
+                        console.warn('⚠️ TalkingHead not ready - isStreaming:', head.isStreaming, 'workletNode:', !!head.streamWorkletNode);
+                    }
+                } else {
+                    console.warn('⚠️ No TalkingHead streamAudio available');
                 }
             },
 
             onStreamEnd: () => {
                 console.log('🛑 Live audio stream ended');
-                if (head && head.streamStop) {
-                    head.streamStop();
+                if (head) {
+                    // Signal end of audio, let playback finish naturally
+                    if (head.streamNotifyEnd) {
+                        head.streamNotifyEnd();
+                    }
                 }
             },
 
