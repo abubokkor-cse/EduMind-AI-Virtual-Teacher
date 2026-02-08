@@ -8212,7 +8212,15 @@ Key behaviors:
 - Use examples and analogies that students can relate to
 - Encourage students when they do well
 - Gently correct mistakes and guide them to the right answer
-- Keep responses concise (2-4 sentences for quick answers, more for explanations)`;
+- Keep responses concise (2-4 sentences for quick answers, more for explanations)
+
+YOU HAVE SPECIAL TOOLS - USE THEM:
+- When a student asks for a quiz, practice questions, or to test their knowledge → USE generate_quiz tool
+- When a student asks you to draw, show, visualize, or create an image/diagram → USE generate_image tool
+- When a student asks for flashcards or study cards → USE generate_flashcards tool
+- When a student asks about their progress or performance → USE show_student_progress tool
+
+Do NOT say "I can't generate images" - you CAN by using the generate_image tool.`;
 
         if (studentProfile) {
             systemInstruction += `
@@ -8286,6 +8294,25 @@ Adapt your teaching style and examples to match this student's level and cultura
                                 }
                             },
                             required: ["topic"]
+                        }
+                    },
+                    {
+                        name: "generate_image",
+                        description: "Generate an educational diagram, illustration, or visual to help explain a concept. Use this when the student asks you to draw, show, visualize, create a diagram, or wants to see something visually explained.",
+                        parameters: {
+                            type: "object",
+                            properties: {
+                                prompt: {
+                                    type: "string",
+                                    description: "What to draw/visualize (e.g., 'diagram of photosynthesis', 'the solar system', 'structure of an atom')"
+                                },
+                                style: {
+                                    type: "string",
+                                    enum: ["diagram", "illustration", "chart", "infographic"],
+                                    description: "Style of the image (default: diagram)"
+                                }
+                            },
+                            required: ["prompt"]
                         }
                     }
                 ]
@@ -8411,6 +8438,46 @@ Return ONLY valid JSON array:
                                 } catch (flashError) {
                                     console.error('Flashcard generation error:', flashError);
                                     result = { success: false, error: 'Failed to generate flashcards' };
+                                }
+                                break;
+                                
+                            case 'generate_image':
+                                const imagePromptText = args.prompt || 'educational diagram';
+                                const imageStyle = args.style || 'diagram';
+                                
+                                addMessageToChat(`🎨 Creating ${imageStyle} of **${imagePromptText}**...`, "system");
+                                
+                                try {
+                                    // Use existing generateEducationalImage function
+                                    const imageResult = await generateEducationalImage(
+                                        `${imageStyle} of ${imagePromptText}. Make it educational, clear, and easy for students to understand.`
+                                    );
+                                    
+                                    if (imageResult.success && imageResult.imageData) {
+                                        // Display the image in chat
+                                        const imageHtml = `
+                                            <div class="generated-image-container">
+                                                <p>🎨 <strong>${imageStyle.charAt(0).toUpperCase() + imageStyle.slice(1)}: ${imagePromptText}</strong></p>
+                                                <img src="data:${imageResult.mimeType};base64,${imageResult.imageData}" 
+                                                     alt="${imagePromptText}" 
+                                                     style="max-width: 100%; border-radius: 8px; margin-top: 10px;">
+                                            </div>
+                                        `;
+                                        addMessageToChat(imageHtml, "teacher", true);
+                                        
+                                        result = {
+                                            success: true,
+                                            message: `Image created successfully! The ${imageStyle} of "${imagePromptText}" is now displayed on screen for the student.`
+                                        };
+                                    } else {
+                                        result = {
+                                            success: false,
+                                            error: imageResult.text || 'Could not generate image'
+                                        };
+                                    }
+                                } catch (imageError) {
+                                    console.error('Image generation error:', imageError);
+                                    result = { success: false, error: 'Failed to generate image: ' + imageError.message };
                                 }
                                 break;
                                 
