@@ -8232,20 +8232,30 @@ Adapt your teaching style and examples to match this student's level and cultura
             systemInstruction: systemInstruction,
 
             // TalkingHead Lip Sync Integration
-            onStreamStart: () => {
+            onStreamStart: async () => {
                 console.log('🎤 Live audio stream starting - initializing lip sync');
                 if (head && head.streamStart) {
-                    head.streamStart({
-                        sampleRate: 24000,  // Live API outputs 24kHz PCM
-                        lipsyncLang: 'en',
-                        waitForAudioChunks: true
-                    });
+                    try {
+                        // Resume AudioContext if suspended (browser autoplay policy)
+                        if (head.audioCtx && head.audioCtx.state === 'suspended') {
+                            await head.audioCtx.resume();
+                            console.log('🔊 AudioContext resumed');
+                        }
+                        await head.streamStart({
+                            sampleRate: 24000,  // Live API outputs 24kHz PCM
+                            lipsyncLang: 'en',
+                            waitForAudioChunks: true
+                        });
+                        console.log('✅ TalkingHead streaming started');
+                    } catch (e) {
+                        console.error('❌ Failed to start TalkingHead streaming:', e);
+                    }
                 }
             },
 
             onAudioChunk: (pcmData) => {
                 // Route PCM audio to TalkingHead for lip sync playback
-                if (head && head.streamAudio) {
+                if (head && head.streamAudio && head.isStreaming) {
                     head.streamAudio({ audio: pcmData });
                 }
             },
@@ -8309,12 +8319,18 @@ Adapt your teaching style and examples to match this student's level and cultura
             },
 
             onUserTranscript: (text, isComplete) => {
-                // Show what user said
-                if (isComplete && text) {
-                    console.log('🎤 User transcript:', text);
-                    addMessageToChat(text, "user");
-                    // Add to conversation history
-                    conversationHistory.push({ role: "user", content: text });
+                // Show user speech in chat - show incrementally as user speaks
+                if (text && text.trim()) {
+                    if (isComplete) {
+                        // This is the final complete transcript
+                        console.log('🎤 User transcript (complete):', text);
+                    } else {
+                        // Real-time partial transcript - show immediately
+                        console.log('🎤 User speaking:', text);
+                        addMessageToChat(text, "user");
+                        // Add to conversation history
+                        conversationHistory.push({ role: "user", content: text });
+                    }
                 }
             },
 

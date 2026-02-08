@@ -599,6 +599,8 @@ export class LiveChatController {
         this.isMuted = false;
         this.isAISpeaking = false;
         this.streamStarted = false;
+        this.streamReady = false;
+        this.pendingAudioChunks = [];
 
         // Callbacks
         this.onUserSpeaking = options.onUserSpeaking || (() => { });
@@ -612,7 +614,7 @@ export class LiveChatController {
 
         // Lip sync callbacks for TalkingHead integration
         this.onAudioChunk = options.onAudioChunk || null;  // Raw PCM for lip sync
-        this.onStreamStart = options.onStreamStart || (() => { });
+        this.onStreamStart = options.onStreamStart || (async () => { });  // Async callback
         this.onStreamEnd = options.onStreamEnd || (() => { });
     }
 
@@ -643,15 +645,42 @@ export class LiveChatController {
                 this.onStatusChange('connected');
             });
 
-            this.client.on('audio', (data) => {
+            this.client.on('audio', async (data) => {
                 this.isAISpeaking = true;
-                
-                // Start stream on first audio chunk
+
+                // Start stream on first audio chunk (wait for it to initialize)
                 if (!this.streamStarted) {
                     this.streamStarted = true;
-                    this.onStreamStart();
+                    this.streamReady = false;
+                    this.pendingAudioChunks = [];
+
+                    // Wait for stream to initialize
+                    try {
+                        await this.onStreamStart();
+                        this.streamReady = true;
+                        console.log('🔊 Stream ready, processing buffered audio chunks:', this.pendingAudioChunks.length);
+
+                        // Process any buffered audio chunks
+                        for (const chunk of this.pendingAudioChunks) {
+                            if (this.onAudioChunk) {
+                                this.onAudioChunk(new Uint8Array(chunk));
+                            } else {
+                                this.audioStreamer.addPCM16(new Uint8Array(chunk));
+                            }
+                        }
+                        this.pendingAudioChunks = [];
+                    } catch (e) {
+                        console.error('Failed to start stream:', e);
+                        this.streamReady = true; // Continue anyway
+                    }
                 }
-                
+
+                // If stream not ready yet, buffer the chunk
+                if (!this.streamReady) {
+                    this.pendingAudioChunks.push(data);
+                    return;
+                }
+
                 // Route to lip sync callback if provided (TalkingHead)
                 if (this.onAudioChunk) {
                     this.onAudioChunk(new Uint8Array(data));
@@ -694,6 +723,8 @@ export class LiveChatController {
                 // End stream when turn completes
                 if (this.streamStarted) {
                     this.streamStarted = false;
+                    this.streamReady = false;
+                    this.pendingAudioChunks = [];
                     this.onStreamEnd();
                 }
             });
@@ -704,6 +735,8 @@ export class LiveChatController {
                 // End stream on interruption
                 if (this.streamStarted) {
                     this.streamStarted = false;
+                    this.streamReady = false;
+                    this.pendingAudioChunks = [];
                     this.onStreamEnd();
                 }
             });
