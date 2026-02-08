@@ -8291,8 +8291,6 @@ Adapt your teaching style and examples to match this student's level and cultura
                     console.log('✅ Lip animation stopped');
                 }
             },
-                }
-            },
 
             onStatusChange: (status) => {
                 console.log(`🔴 Live status: ${status}`);
