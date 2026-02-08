@@ -292,7 +292,7 @@ export class GeminiLiveClient extends EventEmitter {
         this.apiKey = apiKey;
         this.ws = null;
         this.status = 'disconnected';
-        this.model = 'models/gemini-live-2.5-flash-native-audio';
+        this.model = 'models/gemini-2.5-flash-native-audio-preview-12-2025';
         this.config = null;
         this.currentTranscript = '';
         this.userTranscript = '';
