@@ -425,11 +425,6 @@ export class GeminiLiveClient extends EventEmitter {
                                 }
                             },
                             // Enable transcription for both input (user speech) and output (AI speech)
-                            realtimeInputConfig: {
-                                automaticActivityDetection: {
-                                    disabled: false
-                                }
-                            },
                             inputAudioTranscription: {},
                             outputAudioTranscription: {},
                             systemInstruction: {
