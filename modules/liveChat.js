@@ -163,6 +163,11 @@ export class LiveAudioStreamer {
         this.bufferSize = 7680;
         this.initialBufferTime = 0.1;
         this.onComplete = () => { };
+
+        // Amplitude analysis for lip sync
+        this.onAmplitude = null;  // Callback: (amplitude) => {} where amplitude is 0-1
+        this.amplitudeSmoothing = 0.3;  // Smoothing factor (0-1)
+        this.lastAmplitude = 0;
     }
 
     async init() {
@@ -177,6 +182,23 @@ export class LiveAudioStreamer {
         }
         console.log('🔊 AudioStreamer initialized, state:', this.audioContext.state);
         return this;
+    }
+
+    /**
+     * Calculate RMS amplitude from audio samples (0-1 range)
+     */
+    calculateAmplitude(float32Array) {
+        let sum = 0;
+        for (let i = 0; i < float32Array.length; i++) {
+            sum += float32Array[i] * float32Array[i];
+        }
+        const rms = Math.sqrt(sum / float32Array.length);
+        // Normalize and apply smoothing
+        const normalizedAmplitude = Math.min(1, rms * 3);  // Scale up for better visibility
+        const smoothedAmplitude = this.lastAmplitude * this.amplitudeSmoothing +
+            normalizedAmplitude * (1 - this.amplitudeSmoothing);
+        this.lastAmplitude = smoothedAmplitude;
+        return smoothedAmplitude;
     }
 
     addPCM16(chunk) {
@@ -203,6 +225,12 @@ export class LiveAudioStreamer {
         for (let i = 0; i < chunk.length / 2; i++) {
             const int16 = dataView.getInt16(i * 2, true);
             float32Array[i] = int16 / 32768;
+        }
+
+        // Calculate and emit amplitude for lip sync
+        if (this.onAmplitude) {
+            const amplitude = this.calculateAmplitude(float32Array);
+            this.onAmplitude(amplitude);
         }
 
         // Add to queue in chunks
@@ -630,6 +658,7 @@ export class LiveChatController {
 
         // Lip sync callbacks for TalkingHead integration
         this.onAudioChunk = options.onAudioChunk || null;  // Raw PCM for lip sync
+        this.onAmplitude = options.onAmplitude || null;  // Audio amplitude (0-1) for real-time lip sync
         this.onStreamStart = options.onStreamStart || (async () => { });  // Async callback
         this.onStreamEnd = options.onStreamEnd || (() => { });
     }
@@ -653,6 +682,11 @@ export class LiveChatController {
 
             // Initialize audio streamer
             await this.audioStreamer.init();
+
+            // Set up amplitude callback for lip sync
+            if (this.onAmplitude) {
+                this.audioStreamer.onAmplitude = this.onAmplitude;
+            }
 
             // Set up event handlers
             this.client.on('open', () => {

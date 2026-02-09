@@ -8545,57 +8545,65 @@ Return ONLY valid JSON array:
                 }
             },
 
-            // Fast natural lip sync animation for live conversation
+            // Real-time amplitude-based lip sync for live conversation
+            onAmplitude: (amplitude) => {
+                // amplitude is 0-1, use it to drive realistic mouth movement
+                if (head && head.setValue && head.isSpeaking) {
+                    // Map amplitude to mouth shapes
+                    const jawOpen = amplitude * 0.35;  // Max 0.35 jaw opening
+                    const mouthOpen = amplitude * 0.4;  // Max 0.4 mouth opening
+
+                    // Add variation based on amplitude level
+                    const isLoud = amplitude > 0.5;
+                    const isMedium = amplitude > 0.25 && amplitude <= 0.5;
+
+                    // Visemes based on amplitude (approximation of speech sounds)
+                    let visemeAA = 0, visemeO = 0, visemeE = 0, visemeU = 0;
+
+                    if (isLoud) {
+                        // Loud = more "AA" (open mouth) sounds
+                        visemeAA = amplitude * 0.6;
+                        visemeO = amplitude * 0.3;
+                        visemeE = amplitude * 0.1;
+                    } else if (isMedium) {
+                        // Medium = "E" or "O" sounds
+                        visemeAA = amplitude * 0.2;
+                        visemeO = amplitude * 0.4;
+                        visemeE = amplitude * 0.4;
+                    } else {
+                        // Quiet = subtle "E" or "U" sounds
+                        visemeE = amplitude * 0.5;
+                        visemeU = amplitude * 0.3;
+                    }
+
+                    // Apply with smooth transitions (lower = faster, higher = smoother)
+                    head.setValue('jawOpen', jawOpen, 15);
+                    head.setValue('mouthOpen', mouthOpen, 15);
+                    head.setValue('mouthSmile', amplitude * 0.1, 30);
+
+                    // Apply visemes
+                    head.setValue('viseme_aa', visemeAA, 20);
+                    head.setValue('viseme_O', visemeO, 20);
+                    head.setValue('viseme_E', visemeE, 20);
+                    head.setValue('viseme_U', visemeU, 20);
+
+                    // Subtle lip movements
+                    head.setValue('mouthPucker', (1 - amplitude) * 0.1, 25);
+                    head.setValue('mouthStretchLeft', amplitude * 0.08, 25);
+                    head.setValue('mouthStretchRight', amplitude * 0.08, 25);
+                }
+            },
+
+            // Lip sync initialization for live conversation
             onStreamStart: () => {
-                console.log('🎤 Live audio stream starting - starting lip animation');
+                console.log('🎤 Live audio stream starting - amplitude-based lip sync ready');
                 if (head) {
                     head.stateName = 'speaking';
                     head.isSpeaking = true;
 
-                    // Fast talking animation for live conversation
-                    let talkPhase = 0;
-                    const talkSpeed = 0.5; // Fast mouth movement for live speech
-
-                    window.liveApiMouthInterval = setInterval(() => {
-                        if (!head || !head.isSpeaking) {
-                            clearInterval(window.liveApiMouthInterval);
-                            return;
-                        }
-
-                        talkPhase += talkSpeed;
-
-                        // Fast jaw movement (primary talking motion)
-                        const jawOpen = Math.sin(talkPhase) * 0.2 + 0.15;
-
-                        // Quick lip movements
-                        const mouthOpen = Math.sin(talkPhase * 1.5) * 0.25 + 0.2;
-                        const mouthSmile = Math.sin(talkPhase * 0.7) * 0.1 + 0.05;
-
-                        // Varied lip shapes
-                        const lipPucker = Math.max(0, Math.sin(talkPhase * 0.9 + 1) * 0.12);
-                        const mouthStretch = Math.max(0, Math.sin(talkPhase * 1.1) * 0.1);
-
-                        if (head.setValue) {
-                            head.setValue('jawOpen', jawOpen, 30);
-                            head.setValue('mouthOpen', mouthOpen, 30);
-                            head.setValue('mouthSmile', mouthSmile, 50);
-                            head.setValue('mouthPucker', lipPucker, 40);
-                            head.setValue('mouthStretchLeft', mouthStretch, 40);
-                            head.setValue('mouthStretchRight', mouthStretch, 40);
-
-                            // Quick viseme cycling
-                            const visemeAA = Math.max(0, Math.sin(talkPhase * 1.3) * 0.3);
-                            const visemeO = Math.max(0, Math.sin(talkPhase * 1.0 + 2) * 0.25);
-                            const visemeE = Math.max(0, Math.sin(talkPhase * 1.5 + 1) * 0.25);
-
-                            head.setValue('viseme_aa', visemeAA, 25);
-                            head.setValue('viseme_O', visemeO, 25);
-                            head.setValue('viseme_E', visemeE, 25);
-                        }
-                    }, 20); // 50fps for fast smooth animation
-
+                    // No interval needed - amplitude callback drives lip sync in real-time
                     if (head.speakWithHands) head.speakWithHands();
-                    console.log('✅ Fast lip animation started');
+                    console.log('✅ Amplitude-based lip sync started');
                 }
             },
 
@@ -8609,7 +8617,7 @@ Return ONLY valid JSON array:
             onStreamEnd: () => {
                 console.log('🛑 Live audio stream ended');
                 if (head) {
-                    // Stop mouth animation
+                    // Clean up any legacy interval (if any)
                     if (window.liveApiMouthInterval) {
                         clearInterval(window.liveApiMouthInterval);
                         window.liveApiMouthInterval = null;
@@ -8626,11 +8634,12 @@ Return ONLY valid JSON array:
                         head.setValue('viseme_aa', 0, 300);
                         head.setValue('viseme_O', 0, 300);
                         head.setValue('viseme_E', 0, 300);
+                        head.setValue('viseme_U', 0, 300);
                     }
 
                     head.isSpeaking = false;
                     head.stateName = 'idle';
-                    console.log('✅ Lip animation stopped');
+                    console.log('✅ Amplitude-based lip sync stopped');
                 }
             },
 
