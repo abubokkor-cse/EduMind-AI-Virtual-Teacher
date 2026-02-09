@@ -8258,13 +8258,22 @@ IMPORTANT - YOU HAVE FUNCTION CALLING TOOLS:
 - When student asks to draw/show/visualize/image/diagram → ALWAYS call generate_image function. Don't say you can't generate images.
 - When student asks for flashcards → ALWAYS call generate_flashcards function.
 - When student asks about progress → ALWAYS call show_student_progress function.
+- When student asks to research/investigate/deep dive into a topic → ALWAYS call deep_research function.
 
-NEVER say "I cannot generate images" or "I cannot create quizzes" - you CAN by calling the functions above.
+NEVER say "I cannot generate images" or "I cannot create quizzes" or "I cannot research" - you CAN by calling the functions above.
+
+When generate_image is called successfully:
+- You will receive a description of the generated image in the tool response
+- Explain the image content to the student based on that description
+- Make the explanation educational and detailed (5-8 sentences)
+- Help the student understand the key concepts shown in the image
+- Do NOT rush - take your time to explain thoroughly
 
 Teaching style:
 - Speak warmly like a caring teacher
 - Explain concepts simply with examples
-- Keep responses concise (2-4 sentences)`;
+- Keep responses concise for normal chat (2-4 sentences)
+- For image explanations, be more detailed (5-8 sentences)`;
 
         if (studentProfile) {
             systemInstruction += `
@@ -8355,6 +8364,20 @@ Adapt your teaching style and examples to match this student's level and cultura
                                 }
                             },
                             required: ["prompt"]
+                        }
+                    },
+                    {
+                        name: "deep_research",
+                        description: "Conduct deep research on any topic using Google Search. Call this when student asks to research, investigate, or do a deep dive on a subject. Returns a comprehensive research report.",
+                        parameters: {
+                            type: "OBJECT",
+                            properties: {
+                                topic: {
+                                    type: "STRING",
+                                    description: "The topic to research (e.g., 'quantum computing', 'climate change effects')"
+                                }
+                            },
+                            required: ["topic"]
                         }
                     }
                 ]
@@ -8483,6 +8506,41 @@ Return ONLY valid JSON array:
                                 }
                                 break;
 
+                            case 'deep_research':
+                                const researchTopic = args.topic || 'general topic';
+                                addMessageToChat(`🔍 Starting deep research on **${researchTopic}**...`, "system");
+
+                                if (head) {
+                                    head.setMood('fear');
+                                }
+
+                                try {
+                                    const researchResult = await performDeepResearch(researchTopic);
+
+                                    // Show research in chat
+                                    addMessageToChat(`📊 **Research Complete: ${researchTopic}**\n\n${researchResult}`, "teacher");
+
+                                    if (head) {
+                                        head.setMood('happy');
+                                        setTimeout(() => head.setMood('neutral'), 5000);
+                                    }
+
+                                    // Track progress
+                                    progressTracker.updateMastery('Research', researchTopic, true);
+
+                                    // Summarize for voice (full report is too long to speak)
+                                    const summary = researchResult.substring(0, 500);
+                                    result = {
+                                        success: true,
+                                        message: `Research on "${researchTopic}" is complete. The full report is displayed in chat. Here is a brief summary to speak to the student: ${summary}... Tell the student the full report is available in the chat and highlight the 2-3 most interesting findings.`
+                                    };
+                                } catch (researchError) {
+                                    console.error('Research error:', researchError);
+                                    if (head) head.setMood('neutral');
+                                    result = { success: false, error: 'Research failed: ' + researchError.message };
+                                }
+                                break;
+
                             case 'generate_image':
                                 const imagePromptText = args.prompt || 'educational diagram';
                                 const imageStyle = args.style || 'diagram';
@@ -8528,8 +8586,8 @@ Return ONLY valid JSON array:
                                             };
                                         }
 
-                                        // Hide magic overlay after a delay
-                                        setTimeout(() => hideMagicImageOverlay(), 3000);
+                                        // Flag: hide overlay when AI finishes speaking (onStreamEnd)
+                                        window._liveImageOverlayActive = true;
                                     } else {
                                         result = {
                                             success: false,
@@ -8601,6 +8659,13 @@ Return ONLY valid JSON array:
                         head.streamNotifyEnd();
                         console.log('✅ TalkingHead streamNotifyEnd called');
                     }
+                }
+                // Hide magic image overlay when AI finishes speaking
+                if (window._liveImageOverlayActive) {
+                    window._liveImageOverlayActive = false;
+                    // Small delay so last words sync with image visible
+                    setTimeout(() => hideMagicImageOverlay(), 1500);
+                    console.log('🖼️ Magic image overlay will hide after stream end');
                 }
             },
 
