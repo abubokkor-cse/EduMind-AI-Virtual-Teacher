@@ -213,27 +213,33 @@ export class LiveAudioStreamer {
             return;
         }
 
-        console.log('🔊 addPCM16 called, chunk size:', chunk.length, 'context state:', this.audioContext.state);
+        console.log('🔊 [v2] addPCM16 called, chunk size:', chunk.length, 'context state:', this.audioContext.state);
 
-        // Handle offset if chunk is a view into a larger buffer
-        const chunkBuffer = chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength);
+        try {
+            // Handle offset if chunk is a view into a larger buffer
+            const chunkBuffer = chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength);
 
-        // Convert Uint8Array (PCM16) to Float32Array
-        const float32Array = new Float32Array(chunk.length / 2);
-        const dataView = new DataView(chunkBuffer);
+            // Convert Uint8Array (PCM16) to Float32Array
+            const float32Array = new Float32Array(chunk.length / 2);
+            const dataView = new DataView(chunkBuffer);
 
-        for (let i = 0; i < chunk.length / 2; i++) {
-            const int16 = dataView.getInt16(i * 2, true);
-            float32Array[i] = int16 / 32768;
-        }
+            for (let i = 0; i < chunk.length / 2; i++) {
+                const int16 = dataView.getInt16(i * 2, true);
+                float32Array[i] = int16 / 32768;
+            }
 
-        // Calculate and emit amplitude for lip sync
-        if (this.onAmplitude) {
-            const amplitude = this.calculateAmplitude(float32Array);
-            console.log('🔊 Amplitude:', amplitude.toFixed(3));
-            this.onAmplitude(amplitude);
-        } else {
-            console.log('⚠️ onAmplitude callback not set!');
+            console.log('🔊 [v2] PCM converted, samples:', float32Array.length);
+
+            // Calculate and emit amplitude for lip sync
+            if (this.onAmplitude) {
+                const amplitude = this.calculateAmplitude(float32Array);
+                console.log('🔊 [v2] Amplitude:', amplitude.toFixed(3));
+                this.onAmplitude(amplitude);
+            } else {
+                console.log('⚠️ [v2] onAmplitude callback not set!');
+            }
+        } catch (e) {
+            console.error('❌ addPCM16 error:', e);
         }
 
         // Add to queue in chunks
