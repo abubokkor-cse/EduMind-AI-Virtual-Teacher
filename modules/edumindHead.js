@@ -3472,6 +3472,18 @@ class TalkingHead {
     if (this.streamWorkletNode) {
       try { this.streamWorkletNode.port.postMessage({ type: 'stop' }); } catch (e) { }
     }
+
+    // Instantly silence any already-buffered audio via gain ramp (like reference impl)
+    if (this.audioStreamGainNode && this.audioCtx) {
+      try {
+        this.audioStreamGainNode.gain.linearRampToValueAtTime(0, this.audioCtx.currentTime + 0.05);
+        // Restore gain after buffered audio is gone
+        setTimeout(() => {
+          try { this.audioStreamGainNode.gain.setValueAtTime(1, this.audioCtx.currentTime); } catch (e) { }
+        }, 200);
+      } catch (e) { }
+    }
+
     this._streamPause(true);
 
     if (wasSpeaking && this.onAudioEnd) {
