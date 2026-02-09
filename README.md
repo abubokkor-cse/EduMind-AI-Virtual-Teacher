@@ -1,14 +1,75 @@
-# EduMind — AI Virtual Teacher 🎓
+<p align="center">
+  <img src="assets/images/project-2.png" alt="EduMind AI Virtual Teacher" width="80%"/>
+</p>
 
-> **World's First Emotionally Intelligent AI Teaching Companion**  
-> Powered by Gemini 3 Flash • Gemini 3 Pro Image • Gemini Live API
+<h1 align="center">EduMind — AI Virtual Teacher</h1>
 
-<div align="center">
+<p align="center">
+  <strong>The world's first AI teaching platform with real-time lip-synced 3D avatars powered by Gemini Live API</strong>
+</p>
 
-[![Gemini 3](https://img.shields.io/badge/Powered%20by-Gemini%203-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
+<p align="center">
+  <a href="https://ai.google.dev/"><img src="https://img.shields.io/badge/Gemini_Live_API-4285F4?style=for-the-badge&logo=google&logoColor=white" alt="Gemini Live API"/></a>
+  <a href="https://ai.google.dev/"><img src="https://img.shields.io/badge/Gemini_3_Flash-34A853?style=for-the-badge&logo=google&logoColor=white" alt="Gemini 3 Flash"/></a>
+  <a href="https://ai.google.dev/"><img src="https://img.shields.io/badge/Gemini_3_Pro_Image-EA4335?style=for-the-badge&logo=google&logoColor=white" alt="Gemini 3 Pro Image"/></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge" alt="License: MIT"/></a>
+</p>
 
-</div>
+<p align="center">
+  <a href="#-whats-unique">What's Unique</a> •
+  <a href="#-features">Features</a> •
+  <a href="#%EF%B8%8F-live-api--lip-sync">Live API & Lip Sync</a> •
+  <a href="#%EF%B8%8F-architecture">Architecture</a> •
+  <a href="#-getting-started">Getting Started</a> •
+  <a href="#-tech-stack">Tech Stack</a>
+</p>
+
+---
+
+## 🎯 What's Unique
+
+**260 million children worldwide lack access to quality education.** Current AI tools are text-based chatbots — smart, but cold. Students need a teacher they can *see, hear, and interact with naturally*.
+
+EduMind solves this with a **3D AI teacher avatar that speaks, emotes, and lip-syncs in real time** — not a chatbot, but a virtual classroom experience.
+
+### The Core Innovation: Gemini Live API + Real-Time Lip Sync
+
+| Capability | What It Does |
+|:---|:---|
+| **Real-time voice conversation** | Talk naturally with your AI teacher — interrupt, ask follow-ups, just like a real classroom |
+| **Live lip-synced 3D avatar** | Avatar mouth movements match speech in real time using PCM amplitude-to-viseme mapping |
+| **Live transcription** | Both student input and AI responses appear as text simultaneously |
+| **Tool calling during voice** | Ask for images, quizzes, research — all while in voice conversation |
+| **< 1200ms latency** | Near-instant responses via Gemini 2.5 Flash Native Audio |
+
+> **No other AI education platform combines real-time voice, lip-synced 3D avatars, and multimodal tool calling in a single live session.**
+
+---
+
+## ✨ Features
+
+### 🎙️ Live Conversation Mode
+
+Full-duplex voice conversation with the AI teacher. Student speaks naturally, avatar responds with synchronized lip movements, facial expressions, and hand gestures.
+
+- Real-time speech-to-text for both student and teacher
+- Automatic interrupt handling — speak anytime to redirect
+- Visual diagram generation mid-conversation (*"draw Newton's laws"*)
+- Smart quiz generation mid-conversation (*"quiz me on photosynthesis"*)
+- Deep research with Google Search grounding mid-conversation
+
+### 💬 Text Chat Mode
+
+Full-featured text input/output with rich markdown responses, code highlighting, and inline educational content.
+
+- Context-aware conversation with chat history
+- Markdown, LaTeX, and code rendering
+- Voice output via Google Cloud TTS (70+ languages)
+- Same five learning modes available as in live voice
+
+### 🎭 Dual 3D Teacher Avatars
+
+Choose between two realistic teachers, each with full emotional range:
 
 <table width="100%">
   <tr>
@@ -16,78 +77,112 @@
     <td width="50%" align="center"><img src="assets/images/mam.png" alt="Ma'am Queen" width="100%"/></td>
   </tr>
   <tr>
-    <td align="center"><b>Sir Abubokkor</b><br/>Male Teacher</td>
-    <td align="center"><b>Ma'am Queen</b><br/>Female Teacher</td>
+    <td align="center"><strong>Sir Abubokkor</strong> — Male Teacher</td>
+    <td align="center"><strong>Ma'am Queen</strong> — Female Teacher</td>
   </tr>
 </table>
 
-### 🎭 Human-Like Realistic AI Teacher
+- **8 emotional states**: neutral, happy, sad, angry, fear, disgust, love, sleep
+- **8 hand gestures**: handup, index, ok, thumbup, thumbdown, side, shrug, namaste
+- Dynamic mood transitions based on conversation context
+- Breathing, blinking, eye contact, and idle animations
+
+### 📚 Five Learning Modes
+
+| Mode | Trigger | Description |
+|:---|:---|:---|
+| **💬 Chat** | Any question | General Q&A with context-aware responses |
+| **📝 Quiz** | *"Quiz me on..."* | Auto-generated MCQs with adaptive difficulty via BKT algorithm |
+| **🖼️ Image** | *"Draw / show / visualize..."* | AI-generated educational diagrams with Bengali text support |
+| **🔍 Research** | *"Research / deep dive..."* | Google Search-grounded comprehensive reports |
+| **📖 Curriculum** | *"Teach me from textbook..."* | RAG-powered lessons from NCTB / CBSE / Cambridge syllabi |
+
+All five modes work in both **text chat** and **live voice** conversation.
+
+### 📝 Smart Quiz System
 
 <p align="center">
-  <img src="assets/images/project-2.png" alt="Human-Like Realistic AI Teacher" width="80%"/>
+  <img src="assets/images/first_quize.png" alt="Smart Quiz System" width="80%"/>
 </p>
 
-<p align="center"><i>More realistic, human-like 3D avatar for an immersive learning experience</i></p>
+- Bayesian Knowledge Tracing (BKT) adapts difficulty in real time
+- 85% accuracy in predicting student mastery level
+- Tracks progress across subjects and topics
+- Works in any language the student speaks
 
----
+### 🖼️ AI Image Generation & Explanation
 
-## 📖 Description
+<p align="center">
+  <img src="assets/images/AIImageGenerationExplanation.png" alt="AI Image Generation & Explanation" width="80%"/>
+</p>
 
-**260 million children lack quality education.** In Bangladesh, 18 million students face a ৳60,000-180,000/year tutoring crisis — families spend 20-30% of income just on tutors. Current AI tools are smart but feel cold. Students need a teacher they can *see, hear, and feel*.
+- Generates educational diagrams, charts, and illustrations on demand
+- Supports **Bengali text rendering** via Gemini 3 Pro Image
+- After generating an image, the teacher **explains it** using Gemini Vision API
+- Full-screen overlay display during explanation for immersive learning
+- Works seamlessly in both Google TTS mode and Live API mode
 
-**EduMind is a 3D AI teacher with real emotions — powered by Gemini 3.** Not a chatbot — a virtual teacher in a classroom with facial expressions, gestures, and human-like voice using Gemini's Live API for real-time adaptive learning.
+### 🔍 Deep Research Mode
 
-### 🎯 Advanced AI Architecture
+- Google Search-grounded research on any topic
+- Structured reports: Overview → Key Concepts → Analysis → Applications → Recent Developments
+- Full report appears in chat; teacher speaks a summary of key findings
+- Available in both text and live voice modes
 
-EduMind leverages the **complete Gemini 3 model family** for multimodal teaching:
-
-| Model | Use Case | Features |
-|-------|----------|----------|
-| **Gemini 3 Flash Preview** | Chat, Quiz, Research modes | 1M token context for entire curricula |
-| **Gemini 3 Pro Image** | Visual diagram generation | Accurate Bengali text rendering |
-| **Gemini 2.5 Flash Native Audio** | Real-time voice | Live API with <1200ms latency |
-
-**Beyond Simple Chatbots:** An autonomous teaching agent that orchestrates multiple AI models with Bayesian Knowledge Tracing for personalized adaptive learning.
-
----
-
-## ✨ Key Features
-
-| Feature | Description |
-|---------|-------------|
-| 🎭 **Dual 3D Avatars** | Choose Sir or Ma'am — 8 emotions + 8 gestures |
-| 🗣️ **Voice-First (Gemini Live API)** | Real-time voice with <1200ms latency |
-| 📚 **5 Learning Modes** | Chat, Quiz, Image, Research, Curriculum |
-| 🧠 **Adaptive Learning** | BKT algorithm tracks mastery (85% accuracy) |
-| 🌍 **70+ Languages** | Google Cloud TTS for natural voice |
-| 🖼️ **AI Images** | Bengali diagrams via Gemini 3 Pro Image |
-
----
-
-## � Mobile Friendly
+### 📱 Mobile Responsive
 
 <table width="100%">
   <tr>
-    <td width="33%" align="center"><img src="assets/images/sir_mobile.jpg" alt="Sir Mobile" width="100%"/></td>
-    <td width="33%" align="center"><img src="assets/images/mam_mobile.jpg" alt="Ma'am Mobile" width="100%"/></td>
-    <td width="33%" align="center"><img src="assets/images/madam_mobile.jpg" alt="Madam Mobile" width="100%"/></td>
+    <td width="33%" align="center"><img src="assets/images/sir_mobile.jpg" alt="Mobile View — Sir" width="100%"/></td>
+    <td width="33%" align="center"><img src="assets/images/mam_mobile.jpg" alt="Mobile View — Ma'am" width="100%"/></td>
+    <td width="33%" align="center"><img src="assets/images/madam_mobile.jpg" alt="Mobile View — Madam" width="100%"/></td>
   </tr>
 </table>
 
 ---
 
-## �📝 Smart Quiz System
+## 🎙️ Live API & Lip Sync
 
-<table>
-  <tr>
-    <td width="50%"><img src="assets/images/first_quize.png" alt="Quiz Conversation" /></td>
-    <td width="50%"><img src="assets/images/second_quize.png" alt="Quiz Questions" /></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Natural AI Conversation</b></td>
-    <td align="center"><b>Professional Quiz Overlay</b></td>
-  </tr>
-</table>
+### How It Works
+
+EduMind's signature feature is **real-time lip sync during Gemini Live API voice conversations**. Here's the technical flow:
+
+```
+Student speaks → Browser mic → PCM16 audio → Gemini Live API (WebSocket)
+                                                        ↓
+Avatar lip sync ← TalkingHead streamAudio() ← PCM16 chunks ← Gemini response audio
+       ↓
+  _autoLipsyncFromPCM() analyzes 25ms segments → RMS amplitude → Viseme mapping
+       ↓
+  Viseme animation queue → aa / O / E / I mouth shapes → Smooth 30fps rendering
+```
+
+### Technical Details
+
+| Component | Implementation |
+|:---|:---|
+| **Audio transport** | WebSocket with PCM16 @ 24000Hz sample rate |
+| **Lip sync engine** | TalkingHead `streamStart()` → `streamAudio()` → `streamNotifyEnd()` |
+| **Viseme generation** | `_autoLipsyncFromPCM()` — 25ms RMS analysis → amplitude-to-viseme mapping |
+| **Mouth shapes** | 4 viseme levels: `aa` (wide open), `O` (rounded), `E` (medium), `I` (slight) |
+| **Audio playback** | AudioWorklet-based streaming with buffered queue |
+| **Fallback TTS** | Google Cloud TTS with `speakAudio()` + word-timing visemes |
+
+### Live Mode Tool Calling
+
+During a live voice session, the AI teacher can execute any of these tools without interrupting the conversation:
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                  LIVE CONVERSATION TOOLS                  │
+├─────────────────────────────────────────────────────────┤
+│  🖼️  generate_image      → Educational diagram/chart    │
+│  📝  generate_quiz       → Interactive MCQ overlay       │
+│  🔍  deep_research       → Google Search-grounded report │
+│  📊  show_student_progress → Mastery dashboard           │
+│  🃏  generate_flashcards  → Study flashcard deck         │
+└─────────────────────────────────────────────────────────┘
+```
 
 ---
 
@@ -95,108 +190,84 @@ EduMind leverages the **complete Gemini 3 model family** for multimodal teaching
 
 ```mermaid
 graph TB
-    subgraph Frontend["Frontend - Student Interface"]
-        A[3D Avatar Teacher<br/>Three.js]
-        B[Chat Interface<br/>Text Input]
-        B1[Continuous Voice<br/>Recognition 🎤]
-        C[Settings<br/>Teacher Personalization]
-        D[Login/Signup<br/>User Profile]
+    subgraph Client["Client — Browser"]
+        A[3D Avatar<br/>Three.js + TalkingHead]
+        B[Chat UI<br/>Text Input/Output]
+        C[Voice Input<br/>Web Speech API]
+        D[Live Mic<br/>PCM16 Streaming]
     end
 
-    subgraph Core["Core Application"]
-        E[Message Handler]
-        F[Intent Detector<br/>Auto-Detects Mode]
-        G[Chat History<br/>Context Manager]
-        H[Credit System<br/>Usage Tracking]
+    subgraph Core["Core Engine"]
+        E[Message Router]
+        F[Intent Detector]
+        G[Context Manager<br/>Chat History]
+        H[Credit System]
     end
 
-    subgraph Modes["5 Learning Modes"]
-        I1[Chat Mode<br/>General Q&A]
-        I2[Quiz Mode<br/>MCQ Generation]
-        I3[Image Mode<br/>Diagram Drawing]
-        I4[Research Mode<br/>Deep Search]
-        I5[Curriculum Mode<br/>NCTB/CBSE/Cambridge]
+    subgraph Modes["Learning Modes"]
+        M1[💬 Chat]
+        M2[📝 Quiz]
+        M3[🖼️ Image]
+        M4[🔍 Research]
+        M5[📖 Curriculum]
     end
 
-    subgraph AI["AI Features"]
-        J[Progress Tracker<br/>BKT Algorithm]
-        K[RAG System<br/>Curriculum Search]
+    subgraph Gemini["Gemini API"]
+        G1[Gemini 3 Flash<br/>Chat / Quiz / Research]
+        G2[Gemini 3 Pro Image<br/>Diagram Generation]
+        G3[Gemini 2.5 Flash Audio<br/>Live API — Voice + Tools]
+        G4[Google Cloud TTS<br/>70+ Languages]
     end
 
-    subgraph API["Gemini 3 API Services"]
-        M[Gemini 3 Flash Preview<br/>Chat + Quiz + Research]
-        N[Gemini 3 Pro Image<br/>Bengali Diagram Generation]
-        O[Google Cloud TTS<br/>70+ Languages]
-        P1[Gemini 2.5 Flash Audio<br/>Live API Voice]
+    subgraph Backend["Backend Services"]
+        B1[(Firebase Auth)]
+        B2[(Firestore DB)]
+        B3[(IndexedDB<br/>Offline Cache)]
+        B4[Stripe Payments]
     end
 
-    subgraph Backend["Backend"]
-        P[(Firebase<br/>Auth + Data)]
-        Q[(IndexedDB<br/>Offline Cache)]
-        R[Stripe<br/>Payments]
-    end
-
+    D -->|WebSocket PCM16| G3
+    G3 -->|PCM16 + Transcripts| A
+    C --> E
     B --> E
-    B1 --> E
-    A --> E
-    C --> A
-    C --> O
-    D --> P
-    
     E --> F
-    E --> G
-    E --> H
-    
-    F --> I1
-    F --> I2
-    F --> I3
-    F --> I4
-    F --> I5
-    
-    I1 --> M
-    I2 --> M
-    I3 --> N
-    I4 --> M
-    I5 --> K
-    
-    G --> K
-    G --> P
-    
-    I2 --> J
-    J --> Q
-    K --> P
-    
-    M --> A
-    N --> A
-    O --> A
-    
-    H --> R
-    H --> P
-
-    style A fill:#38bdf8
-    style E fill:#10b981
-    style F fill:#f97316
-    style M fill:#ef4444
-    style P fill:#8b5cf6
+    F --> M1 & M2 & M3 & M4 & M5
+    M1 --> G1
+    M2 --> G1
+    M3 --> G2
+    M4 --> G1
+    M5 --> G1
+    G1 --> A
+    G2 --> A
+    G4 --> A
+    G --> B1 & B2 & B3
+    H --> B4
 ```
 
-**Gemini 3 Powers:**
-- 🎤 **Real-Time Voice (Gemini Live API)** - Continuous speech with instant interrupt (<500ms)
-- 🤖 **Multi-Model Orchestration** - Smart routing between Flash, Pro Image, and Audio models
-- 🎯 **Autonomous Teaching Agent** - Not just Q&A - full lesson planning with BKT feedback loops
-- 📊 **1M Token Context** - Processes entire textbooks (NCTB Class 6-12) without chunking
-- 🌍 **Multimodal Output** - Text → Speech (Google Cloud TTS 70+ languages) + Avatar emotion mapping
-- 💰 **Production-Ready** - Firebase auth, Stripe payments, real user analytics
+### Multi-Model Orchestration
+
+| Task | Model | Why |
+|:---|:---|:---|
+| Chat, Quiz, Research | `gemini-3-flash-preview` | 1M token context, fast inference |
+| Image Generation | `gemini-3-pro-image-preview` | Accurate Bengali text rendering |
+| Live Voice + Tools | `gemini-2.5-flash-native-audio-preview` | Real-time bidirectional audio streaming |
+| Text-to-Speech | Google Cloud TTS | 70+ languages, natural prosody |
 
 ---
 
-## 🛠️ Installation
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js 18+
+- Gemini API key — [Get one here](https://ai.google.dev/)
+- Firebase project (for authentication and database)
+
+### Installation
 
 ```bash
 # Clone the repository
 git clone https://github.com/abubokkor-cse/EduMind-AI-Virtual-Teacher.git
-
-# Navigate to project directory
 cd EduMind-AI-Virtual-Teacher
 
 # Install dependencies
@@ -205,137 +276,73 @@ npm install
 
 ### Environment Setup
 
-Create a `.env` file with your API keys:
+Create a `.env` file in the project root:
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key
 GOOGLE_TTS_API_KEY=your_google_tts_key
-FIREBASE_CONFIG=your_firebase_config
+FIREBASE_CONFIG=your_firebase_config_json
 STRIPE_SECRET_KEY=your_stripe_key
 ```
 
----
-
-## 🚀 Usage
+### Run
 
 ```bash
-# Start development server
 npm start
 ```
 
-### Quick Start (2 Minutes)
+Open `http://localhost:3000` and start learning.
 
-1. Run `npm start` to start the server
-2. Click **"Guest Mode"** (no signup needed)
-3. Try voice: Click 🎤 and say *"Teach me Physics"*
-4. Try quiz: Type *"Give me 5 MCQs on Newton's Laws"*
-5. Try image: Type *"Draw a diagram of photosynthesis in Bengali"*
+### Quick Start Guide
 
-### API Usage Example
-
-```javascript
-// Multi-Model Orchestration
-const GEMINI_MODELS = {
-  chat: "gemini-3-flash-preview",       // 1M context window
-  quiz: "gemini-3-flash-preview",       // Adaptive difficulty
-  image: "gemini-3-pro-image-preview",  // Bengali text support
-  voice: "gemini-2.5-flash-native-audio", // Live API <1200ms
-  research: "gemini-3-flash-preview"    // Web search integration
-};
-
-// Smart Intent Detection → Model Routing
-if (intent === 'quiz') model = GEMINI_MODELS.quiz
-if (intent === 'image') model = GEMINI_MODELS.image
-
-// BKT Algorithm Integration
-updateMastery(topic, correctness) {
-  P_know = bayesianUpdate(P_know, P_learn, P_slip)
-  if (P_know < 0.6) generateEasierQuiz() // Adaptive!
-}
-```
+1. Click the **LIVE** button to start a voice conversation
+2. Say *"Teach me about photosynthesis"* — watch the avatar explain with lip sync
+3. Say *"Draw a diagram"* — image generates while you're talking
+4. Say *"Quiz me"* — interactive quiz appears mid-conversation
 
 ---
 
 ## 📊 Tech Stack
 
-```
-AI Engine   🏆 Gemini 3 Flash Preview (Chat/Quiz/Research)
-            🏆 Gemini 3 Pro Image (Bengali Diagrams)
-            🏆 Gemini 2.5 Flash Native Audio (Live Voice API)
-Frontend    Three.js (3D Avatars) • Vanilla JS • CSS3 Liquid Glass
-Voice       Google Cloud TTS (70+ Languages) • Web Speech API
-Algorithm   Bayesian Knowledge Tracing (BKT) - 85% accuracy
-Backend     Firebase Auth • Firestore • IndexedDB (offline)
-Payments    Stripe Integration • Credits System
-Deployment  Vercel (Edge Functions) • CDN
-```
-
----
-
-## 🎯 Roadmap
-
-| Timeline | Milestone |
-|----------|-----------|
-| **Q1 2026** | Mobile apps, Parent dashboard |
-| **Q2 2026** | 50,000 students, School pilots |
-| **Q4 2026** | On-device AI (100% offline) |
-| **2027+** | 1M students, Global expansion |
-
----
-
-## 💰 Pricing
-
-| Plan | Bangladesh | International |
-|------|------------|---------------|
-| Free | 30 min/day | 30 min/day |
-| Starter | ৳299/mo | $9/mo |
-| Premium | ৳599/mo | $19/mo |
+| Layer | Technology |
+|:---|:---|
+| **AI Models** | Gemini 3 Flash, Gemini 3 Pro Image, Gemini 2.5 Flash Native Audio |
+| **3D Rendering** | Three.js, TalkingHead (custom fork with streaming lip sync) |
+| **Frontend** | Vanilla JS, CSS3 (Liquid Glass design system) |
+| **Voice** | Google Cloud TTS (70+ languages), Web Speech API, Gemini Live API |
+| **Learning Algorithm** | Bayesian Knowledge Tracing (BKT) — 85% mastery prediction accuracy |
+| **Auth & Database** | Firebase Authentication, Firestore, IndexedDB (offline) |
+| **Payments** | Stripe (global credit-based billing) |
+| **Deployment** | Vercel (Edge Functions), CDN |
 
 ---
 
 ## 🤝 Contributing
 
-Contributions are welcome! Here's how you can help:
-
-1. **Fork** the repository
-2. **Create** a feature branch (`git checkout -b feature/amazing-feature`)
-3. **Commit** your changes (`git commit -m 'Add amazing feature'`)
-4. **Push** to the branch (`git push origin feature/amazing-feature`)
-5. **Open** a Pull Request
-
-### Development Guidelines
-
-- Follow existing code style
-- Add tests for new features
-- Update documentation as needed
-- Ensure all tests pass before submitting
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature/your-feature`
+3. Commit changes: `git commit -m "Add your feature"`
+4. Push: `git push origin feature/your-feature`
+5. Open a Pull Request
 
 ---
 
 ## 📄 License
 
-This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
-
-Free to use, modify, and distribute with attribution.
+MIT License — see [LICENSE](LICENSE) for details.
 
 ---
 
 ## 📧 Contact
 
-**Maintainer:** Abu Bokkor  
-**LinkedIn:** [md-abubokkor](https://www.linkedin.com/in/md-abubokkor/)  
-**GitHub:** [@abubokkor-cse](https://github.com/abubokkor-cse)
+**Abu Bokkor** — Creator & Lead Developer
 
-### Project Links
-
-| Resource | Link |
-|----------|------|
-| 💻 **Source Code** | [GitHub Repository](https://github.com/abubokkor-cse/EduMind-AI-Virtual-Teacher) |
-| 📱 **Documentation** | [Technical Docs](./TECHNICAL-DOCUMENTATION.md) |
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/md-abubokkor/)
+[![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/abubokkor-cse)
 
 ---
 
 <p align="center">
-  <b>Built with ❤️ in Bangladesh</b><br/>
-  <i>"Every child deserves a teacher who never gives up on them."</i>
+  <strong>Built with ❤️ in Bangladesh</strong><br/>
+  <em>"Every child deserves a teacher who never gives up on them."</em>
 </p>
