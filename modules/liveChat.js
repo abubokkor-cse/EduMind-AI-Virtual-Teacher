@@ -748,7 +748,6 @@ export class LiveChatController {
 
             this.client.on('audio', async (data) => {
                 this.isAISpeaking = true;
-                console.log('🎵 Audio chunk received, size:', data.byteLength || data.length);
 
                 // Start stream on first audio chunk (wait for it to initialize)
                 if (!this.streamStarted) {
@@ -756,43 +755,46 @@ export class LiveChatController {
                     this.streamReady = false;
                     this.pendingAudioChunks = [];
 
-                    // Add the FIRST chunk to the buffer too (it won't be handled at the end)
+                    // Buffer the first chunk
                     this.pendingAudioChunks.push(data);
 
-                    // Wait for stream to initialize
+                    // Wait for stream to initialize (TalkingHead streamStart or fallback)
                     try {
                         await this.onStreamStart();
                         this.streamReady = true;
                         console.log('🔊 Stream ready, processing buffered audio chunks:', this.pendingAudioChunks.length);
 
-                        // Process any buffered audio chunks IN ORDER
+                        // Process buffered audio chunks
                         for (const chunk of this.pendingAudioChunks) {
-                            // Always play audio via audioStreamer
-                            this.audioStreamer.addPCM16(new Uint8Array(chunk));
-                            // Also call lip sync callback if provided
+                            const pcm = new Uint8Array(chunk);
                             if (this.onAudioChunk) {
-                                this.onAudioChunk(new Uint8Array(chunk));
+                                // TalkingHead handles both audio playback AND lip sync
+                                this.onAudioChunk(pcm);
+                            } else {
+                                // Fallback: play via custom AudioStreamer (no lip sync)
+                                this.audioStreamer.addPCM16(pcm);
                             }
                         }
                         this.pendingAudioChunks = [];
                     } catch (e) {
                         console.error('Failed to start stream:', e);
-                        this.streamReady = true; // Continue anyway
+                        this.streamReady = true;
                     }
-                    return; // First chunk already processed above
+                    return;
                 }
 
-                // If stream not ready yet, buffer the chunk
+                // Buffer if not ready yet
                 if (!this.streamReady) {
                     this.pendingAudioChunks.push(data);
                     return;
                 }
 
-                // Always play audio via audioStreamer
-                this.audioStreamer.addPCM16(new Uint8Array(data));
-                // Also call lip sync callback if provided
+                // Route audio: TalkingHead (with lip sync) or fallback AudioStreamer
+                const pcm = new Uint8Array(data);
                 if (this.onAudioChunk) {
-                    this.onAudioChunk(new Uint8Array(data));
+                    this.onAudioChunk(pcm);
+                } else {
+                    this.audioStreamer.addPCM16(pcm);
                 }
             });
 

@@ -8545,94 +8545,43 @@ Return ONLY valid JSON array:
                 }
             },
 
-            // Real-time amplitude-based lip sync for live conversation (via AnalyserNode)
-            onAmplitude: (amplitude) => {
-                // amplitude is 0-1, driven by AnalyserNode polling on actual audio output
-                if (head && head.setValue) {
-                    // Map amplitude to mouth shapes
-                    const jawOpen = amplitude * 0.35;
-                    const mouthOpen = amplitude * 0.4;
+            // Lip sync: Use TalkingHead's built-in streaming system (same engine as Google TTS)
+            onAmplitude: null,  // Not needed - TalkingHead handles lip sync internally
 
-                    // Add variation based on amplitude level
-                    const isLoud = amplitude > 0.5;
-                    const isMedium = amplitude > 0.25 && amplitude <= 0.5;
-
-                    // Visemes based on amplitude
-                    let visemeAA = 0, visemeO = 0, visemeE = 0, visemeU = 0;
-
-                    if (isLoud) {
-                        visemeAA = amplitude * 0.6;
-                        visemeO = amplitude * 0.3;
-                        visemeE = amplitude * 0.1;
-                    } else if (isMedium) {
-                        visemeAA = amplitude * 0.2;
-                        visemeO = amplitude * 0.4;
-                        visemeE = amplitude * 0.4;
-                    } else if (amplitude > 0.05) {
-                        visemeE = amplitude * 0.5;
-                        visemeU = amplitude * 0.3;
+            // Initialize TalkingHead streaming for live conversation
+            onStreamStart: async () => {
+                console.log('🎤 Live audio stream starting - using TalkingHead streamAudio');
+                if (head && head.streamStart) {
+                    try {
+                        await head.streamStart(
+                            { sampleRate: 24000, lipsyncLang: 'en' },
+                            () => { console.log('🔊 TalkingHead stream audio started'); },
+                            () => { console.log('🔊 TalkingHead stream audio ended'); head.isSpeaking = false; }
+                        );
+                        head.isSpeaking = true;
+                        if (head.speakWithHands) head.speakWithHands();
+                        console.log('✅ TalkingHead streaming lip sync started');
+                    } catch (e) {
+                        console.error('❌ TalkingHead streamStart error:', e);
                     }
-                    // amplitude <= 0.05 = silence, all visemes stay 0
-
-                    // Apply with smooth transitions
-                    head.setValue('jawOpen', jawOpen, 15);
-                    head.setValue('mouthOpen', mouthOpen, 15);
-                    head.setValue('mouthSmile', amplitude * 0.1, 30);
-
-                    head.setValue('viseme_aa', visemeAA, 20);
-                    head.setValue('viseme_O', visemeO, 20);
-                    head.setValue('viseme_E', visemeE, 20);
-                    head.setValue('viseme_U', visemeU, 20);
-
-                    head.setValue('mouthPucker', (1 - amplitude) * 0.1, 25);
-                    head.setValue('mouthStretchLeft', amplitude * 0.08, 25);
-                    head.setValue('mouthStretchRight', amplitude * 0.08, 25);
-                }
-            },
-
-            // Lip sync initialization for live conversation
-            onStreamStart: () => {
-                console.log('🎤 Live audio stream starting - AnalyserNode lip sync');
-                if (head) {
-                    head.stateName = 'speaking';
-                    head.isSpeaking = true;
-                    if (head.speakWithHands) head.speakWithHands();
                 }
             },
 
             onAudioChunk: (pcmData) => {
-                // Keep speaking state alive while audio chunks arrive
-                if (head) {
-                    head.isSpeaking = true;
+                // Feed PCM16 directly into TalkingHead's streaming lip sync engine
+                if (head && head.streamAudio) {
+                    head.streamAudio({ audio: pcmData });
                 }
             },
 
             onStreamEnd: () => {
                 console.log('🛑 Live audio stream ended');
-
-                // Stop amplitude monitoring on the audio streamer
-                if (liveChatController && liveChatController.audioStreamer) {
-                    liveChatController.audioStreamer.stopAmplitudeMonitoring();
-                }
-
                 if (head) {
-                    // Smoothly reset mouth to closed
-                    if (head.setValue) {
-                        head.setValue('jawOpen', 0, 300);
-                        head.setValue('mouthOpen', 0, 300);
-                        head.setValue('mouthSmile', 0, 300);
-                        head.setValue('mouthPucker', 0, 300);
-                        head.setValue('mouthStretchLeft', 0, 300);
-                        head.setValue('mouthStretchRight', 0, 300);
-                        head.setValue('viseme_aa', 0, 300);
-                        head.setValue('viseme_O', 0, 300);
-                        head.setValue('viseme_E', 0, 300);
-                        head.setValue('viseme_U', 0, 300);
+                    // Tell TalkingHead to finish playing buffered audio naturally
+                    if (head.streamNotifyEnd) {
+                        head.streamNotifyEnd();
+                        console.log('✅ TalkingHead streamNotifyEnd called');
                     }
-
-                    head.isSpeaking = false;
-                    head.stateName = 'idle';
-                    console.log('✅ Lip sync stopped, mouth reset');
                 }
             },
 
