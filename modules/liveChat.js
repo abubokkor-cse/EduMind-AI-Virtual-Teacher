@@ -230,7 +230,10 @@ export class LiveAudioStreamer {
         // Calculate and emit amplitude for lip sync
         if (this.onAmplitude) {
             const amplitude = this.calculateAmplitude(float32Array);
+            console.log('🔊 Amplitude:', amplitude.toFixed(3));
             this.onAmplitude(amplitude);
+        } else {
+            console.log('⚠️ onAmplitude callback not set!');
         }
 
         // Add to queue in chunks
@@ -686,6 +689,9 @@ export class LiveChatController {
             // Set up amplitude callback for lip sync
             if (this.onAmplitude) {
                 this.audioStreamer.onAmplitude = this.onAmplitude;
+                console.log('✅ Amplitude callback set on audioStreamer');
+            } else {
+                console.log('⚠️ No onAmplitude callback provided in options');
             }
 
             // Set up event handlers

@@ -8549,6 +8549,7 @@ Return ONLY valid JSON array:
             onAmplitude: (amplitude) => {
                 // amplitude is 0-1, use it to drive realistic mouth movement
                 if (head && head.setValue && head.isSpeaking) {
+                    console.log('🎤 Lip sync amplitude:', amplitude.toFixed(3));
                     // Map amplitude to mouth shapes
                     const jawOpen = amplitude * 0.35;  // Max 0.35 jaw opening
                     const mouthOpen = amplitude * 0.4;  // Max 0.4 mouth opening
