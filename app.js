@@ -8496,21 +8496,40 @@ Return ONLY valid JSON array:
                                     );
 
                                     if (imageResult.success && imageResult.imageData) {
-                                        // Display the image in chat
-                                        const imageHtml = `
-                                            <div class="generated-image-container">
-                                                <p>🎨 <strong>${imageStyle.charAt(0).toUpperCase() + imageStyle.slice(1)}: ${imagePromptText}</strong></p>
-                                                <img src="data:${imageResult.mimeType};base64,${imageResult.imageData}" 
-                                                     alt="${imagePromptText}" 
-                                                     style="max-width: 100%; border-radius: 8px; margin-top: 10px;">
-                                            </div>
-                                        `;
-                                        addMessageToChat(imageHtml, "teacher", true);
+                                        // Display image (same as Google TTS mode) - bypasses marked/dompurify
+                                        displayGeneratedImage(imageResult.imageData, imageResult.mimeType);
+                                        showMagicImageOverlay(imageResult.imageData, imageResult.mimeType);
 
-                                        result = {
-                                            success: true,
-                                            message: `Image created successfully! The ${imageStyle} of "${imagePromptText}" is now displayed on screen for the student.`
-                                        };
+                                        // Use Gemini Vision to analyze the ACTUAL image content
+                                        // (same as Google TTS mode - gives accurate description)
+                                        console.log("🔍 [Live] Getting vision-based explanation of generated image...");
+                                        const imageExplanation = await explainGeneratedImage(
+                                            imageResult.imageData,
+                                            imageResult.mimeType,
+                                            imagePromptText
+                                        );
+
+                                        if (imageExplanation) {
+                                            // Show explanation in chat
+                                            addMessageToChat(imageExplanation, "teacher");
+
+                                            // Include real description in tool response so Live API
+                                            // speaks an accurate explanation (not hallucinated)
+                                            result = {
+                                                success: true,
+                                                image_description: imageExplanation,
+                                                message: `Image generated and displayed. Here is the accurate description of what the image shows: "${imageExplanation}". Now explain this to the student in your own words based on this description. Speak naturally.`
+                                            };
+                                        } else {
+                                            // Vision failed - fallback: tell AI to describe based on prompt
+                                            result = {
+                                                success: true,
+                                                message: `Image of "${imagePromptText}" created and displayed. Vision analysis unavailable. Please describe the ${imageStyle} based on the topic to help the student understand.`
+                                            };
+                                        }
+
+                                        // Hide magic overlay after a delay
+                                        setTimeout(() => hideMagicImageOverlay(), 3000);
                                     } else {
                                         result = {
                                             success: false,
@@ -8735,11 +8754,11 @@ function updateLiveUI(active) {
     if (elements.liveMicBtn) {
         if (active) {
             elements.liveMicBtn.classList.add('live-active');
-            elements.liveMicBtn.innerHTML = '<span>⏹️</span><span class="live-label">STOP</span>';
+            elements.liveMicBtn.innerHTML = '<span class="live-dot"></span><svg class="live-mic-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/></svg><span class="live-label">STOP</span>';
             elements.liveMicBtn.title = 'Stop Live conversation';
         } else {
             elements.liveMicBtn.classList.remove('live-active', 'user-speaking');
-            elements.liveMicBtn.innerHTML = '<span>🔴</span><span class="live-label">LIVE</span>';
+            elements.liveMicBtn.innerHTML = '<span class="live-dot"></span><svg class="live-mic-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg><span class="live-label">LIVE</span>';
             elements.liveMicBtn.title = 'Start Live conversation';
         }
     }
