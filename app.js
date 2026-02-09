@@ -8545,50 +8545,45 @@ Return ONLY valid JSON array:
                 }
             },
 
-            // Real-time amplitude-based lip sync for live conversation
+            // Real-time amplitude-based lip sync for live conversation (via AnalyserNode)
             onAmplitude: (amplitude) => {
-                // amplitude is 0-1, use it to drive realistic mouth movement
-                if (head && head.setValue && head.isSpeaking) {
-                    console.log('🎤 Lip sync amplitude:', amplitude.toFixed(3));
+                // amplitude is 0-1, driven by AnalyserNode polling on actual audio output
+                if (head && head.setValue) {
                     // Map amplitude to mouth shapes
-                    const jawOpen = amplitude * 0.35;  // Max 0.35 jaw opening
-                    const mouthOpen = amplitude * 0.4;  // Max 0.4 mouth opening
+                    const jawOpen = amplitude * 0.35;
+                    const mouthOpen = amplitude * 0.4;
 
                     // Add variation based on amplitude level
                     const isLoud = amplitude > 0.5;
                     const isMedium = amplitude > 0.25 && amplitude <= 0.5;
 
-                    // Visemes based on amplitude (approximation of speech sounds)
+                    // Visemes based on amplitude
                     let visemeAA = 0, visemeO = 0, visemeE = 0, visemeU = 0;
 
                     if (isLoud) {
-                        // Loud = more "AA" (open mouth) sounds
                         visemeAA = amplitude * 0.6;
                         visemeO = amplitude * 0.3;
                         visemeE = amplitude * 0.1;
                     } else if (isMedium) {
-                        // Medium = "E" or "O" sounds
                         visemeAA = amplitude * 0.2;
                         visemeO = amplitude * 0.4;
                         visemeE = amplitude * 0.4;
-                    } else {
-                        // Quiet = subtle "E" or "U" sounds
+                    } else if (amplitude > 0.05) {
                         visemeE = amplitude * 0.5;
                         visemeU = amplitude * 0.3;
                     }
+                    // amplitude <= 0.05 = silence, all visemes stay 0
 
-                    // Apply with smooth transitions (lower = faster, higher = smoother)
+                    // Apply with smooth transitions
                     head.setValue('jawOpen', jawOpen, 15);
                     head.setValue('mouthOpen', mouthOpen, 15);
                     head.setValue('mouthSmile', amplitude * 0.1, 30);
 
-                    // Apply visemes
                     head.setValue('viseme_aa', visemeAA, 20);
                     head.setValue('viseme_O', visemeO, 20);
                     head.setValue('viseme_E', visemeE, 20);
                     head.setValue('viseme_U', visemeU, 20);
 
-                    // Subtle lip movements
                     head.setValue('mouthPucker', (1 - amplitude) * 0.1, 25);
                     head.setValue('mouthStretchLeft', amplitude * 0.08, 25);
                     head.setValue('mouthStretchRight', amplitude * 0.08, 25);
@@ -8597,19 +8592,16 @@ Return ONLY valid JSON array:
 
             // Lip sync initialization for live conversation
             onStreamStart: () => {
-                console.log('🎤 Live audio stream starting - amplitude-based lip sync ready');
+                console.log('🎤 Live audio stream starting - AnalyserNode lip sync');
                 if (head) {
                     head.stateName = 'speaking';
                     head.isSpeaking = true;
-
-                    // No interval needed - amplitude callback drives lip sync in real-time
                     if (head.speakWithHands) head.speakWithHands();
-                    console.log('✅ Amplitude-based lip sync started');
                 }
             },
 
             onAudioChunk: (pcmData) => {
-                // Audio plays via Live API native audio - just keep speaking state
+                // Keep speaking state alive while audio chunks arrive
                 if (head) {
                     head.isSpeaking = true;
                 }
@@ -8617,13 +8609,13 @@ Return ONLY valid JSON array:
 
             onStreamEnd: () => {
                 console.log('🛑 Live audio stream ended');
-                if (head) {
-                    // Clean up any legacy interval (if any)
-                    if (window.liveApiMouthInterval) {
-                        clearInterval(window.liveApiMouthInterval);
-                        window.liveApiMouthInterval = null;
-                    }
 
+                // Stop amplitude monitoring on the audio streamer
+                if (liveChatController && liveChatController.audioStreamer) {
+                    liveChatController.audioStreamer.stopAmplitudeMonitoring();
+                }
+
+                if (head) {
                     // Smoothly reset mouth to closed
                     if (head.setValue) {
                         head.setValue('jawOpen', 0, 300);
@@ -8640,7 +8632,7 @@ Return ONLY valid JSON array:
 
                     head.isSpeaking = false;
                     head.stateName = 'idle';
-                    console.log('✅ Amplitude-based lip sync stopped');
+                    console.log('✅ Lip sync stopped, mouth reset');
                 }
             },
 

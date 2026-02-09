@@ -164,10 +164,12 @@ export class LiveAudioStreamer {
         this.initialBufferTime = 0.1;
         this.onComplete = () => { };
 
-        // Amplitude analysis for lip sync
+        // AnalyserNode-based amplitude for lip sync (reliable real-time)
         this.onAmplitude = null;  // Callback: (amplitude) => {} where amplitude is 0-1
-        this.amplitudeSmoothing = 0.3;  // Smoothing factor (0-1)
-        this.lastAmplitude = 0;
+        this.analyserNode = null;
+        this.gainNode = null;
+        this._amplitudeRAF = null;
+        this._lastAmplitude = 0;
     }
 
     async init() {
@@ -180,25 +182,71 @@ export class LiveAudioStreamer {
         if (this.audioContext.state === 'suspended') {
             await this.audioContext.resume();
         }
+
+        // Create AnalyserNode for real-time amplitude monitoring
+        if (!this.analyserNode) {
+            this.analyserNode = this.audioContext.createAnalyser();
+            this.analyserNode.fftSize = 256;
+            this.analyserNode.smoothingTimeConstant = 0.3;
+            this.gainNode = this.audioContext.createGain();
+            this.gainNode.gain.value = 1.0;
+            // Route: source → gainNode → analyserNode → destination
+            this.gainNode.connect(this.analyserNode);
+            this.analyserNode.connect(this.audioContext.destination);
+            console.log('🔊 AnalyserNode created for lip sync');
+        }
+
         console.log('🔊 AudioStreamer initialized, state:', this.audioContext.state);
         return this;
     }
 
     /**
-     * Calculate RMS amplitude from audio samples (0-1 range)
+     * Start real-time amplitude monitoring using AnalyserNode
+     * This polls the actual audio output - guaranteed to work when audio plays
      */
-    calculateAmplitude(float32Array) {
-        let sum = 0;
-        for (let i = 0; i < float32Array.length; i++) {
-            sum += float32Array[i] * float32Array[i];
+    startAmplitudeMonitoring() {
+        if (!this.analyserNode || !this.onAmplitude) return;
+        if (this._amplitudeRAF) return; // Already monitoring
+
+        console.log('🎤 Starting AnalyserNode amplitude monitoring for lip sync');
+        const dataArray = new Uint8Array(this.analyserNode.frequencyBinCount);
+
+        const poll = () => {
+            this._amplitudeRAF = requestAnimationFrame(poll);
+
+            this.analyserNode.getByteTimeDomainData(dataArray);
+
+            // Calculate RMS from waveform data (centered at 128)
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                const sample = (dataArray[i] - 128) / 128;  // Normalize to -1..1
+                sum += sample * sample;
+            }
+            const rms = Math.sqrt(sum / dataArray.length);
+            const amplitude = Math.min(1, rms * 4);  // Scale up for visibility
+
+            // Smooth
+            const smoothed = this._lastAmplitude * 0.3 + amplitude * 0.7;
+            this._lastAmplitude = smoothed;
+
+            if (this.onAmplitude) {
+                this.onAmplitude(smoothed);
+            }
+        };
+
+        poll();
+    }
+
+    /**
+     * Stop amplitude monitoring
+     */
+    stopAmplitudeMonitoring() {
+        if (this._amplitudeRAF) {
+            cancelAnimationFrame(this._amplitudeRAF);
+            this._amplitudeRAF = null;
+            this._lastAmplitude = 0;
+            console.log('🎤 Stopped amplitude monitoring');
         }
-        const rms = Math.sqrt(sum / float32Array.length);
-        // Normalize and apply smoothing
-        const normalizedAmplitude = Math.min(1, rms * 3);  // Scale up for better visibility
-        const smoothedAmplitude = this.lastAmplitude * this.amplitudeSmoothing +
-            normalizedAmplitude * (1 - this.amplitudeSmoothing);
-        this.lastAmplitude = smoothedAmplitude;
-        return smoothedAmplitude;
     }
 
     addPCM16(chunk) {
@@ -213,33 +261,16 @@ export class LiveAudioStreamer {
             return;
         }
 
-        console.log('🔊 [v2] addPCM16 called, chunk size:', chunk.length, 'context state:', this.audioContext.state);
+        // Handle offset if chunk is a view into a larger buffer
+        const chunkBuffer = chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength);
 
-        try {
-            // Handle offset if chunk is a view into a larger buffer
-            const chunkBuffer = chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength);
+        // Convert Uint8Array (PCM16) to Float32Array
+        const float32Array = new Float32Array(chunk.length / 2);
+        const dataView = new DataView(chunkBuffer);
 
-            // Convert Uint8Array (PCM16) to Float32Array
-            const float32Array = new Float32Array(chunk.length / 2);
-            const dataView = new DataView(chunkBuffer);
-
-            for (let i = 0; i < chunk.length / 2; i++) {
-                const int16 = dataView.getInt16(i * 2, true);
-                float32Array[i] = int16 / 32768;
-            }
-
-            console.log('🔊 [v2] PCM converted, samples:', float32Array.length);
-
-            // Calculate and emit amplitude for lip sync
-            if (this.onAmplitude) {
-                const amplitude = this.calculateAmplitude(float32Array);
-                console.log('🔊 [v2] Amplitude:', amplitude.toFixed(3));
-                this.onAmplitude(amplitude);
-            } else {
-                console.log('⚠️ [v2] onAmplitude callback not set!');
-            }
-        } catch (e) {
-            console.error('❌ addPCM16 error:', e);
+        for (let i = 0; i < chunk.length / 2; i++) {
+            const int16 = dataView.getInt16(i * 2, true);
+            float32Array[i] = int16 / 32768;
         }
 
         // Add to queue in chunks
@@ -257,8 +288,10 @@ export class LiveAudioStreamer {
         if (!this.isPlaying) {
             this.isPlaying = true;
             this.scheduledTime = this.audioContext.currentTime + this.initialBufferTime;
-            console.log('🔊 Starting audio playback, queue size:', this.audioQueue.length, 'context state:', this.audioContext.state);
             this.scheduleNextBuffer();
+
+            // Start amplitude monitoring when audio starts playing
+            this.startAmplitudeMonitoring();
         }
     }
 
@@ -275,7 +308,12 @@ export class LiveAudioStreamer {
 
             const source = this.audioContext.createBufferSource();
             source.buffer = audioBuffer;
-            source.connect(this.audioContext.destination);
+            // Route through gainNode → analyserNode → destination for amplitude monitoring
+            if (this.gainNode) {
+                source.connect(this.gainNode);
+            } else {
+                source.connect(this.audioContext.destination);
+            }
 
             // Ensure we never schedule in the past
             const startTime = Math.max(this.scheduledTime, this.audioContext.currentTime);
@@ -301,6 +339,7 @@ export class LiveAudioStreamer {
     stop() {
         this.audioQueue = [];
         this.isPlaying = false;
+        this.stopAmplitudeMonitoring();
     }
 
     resume() {
