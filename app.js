@@ -8661,8 +8661,8 @@ Return ONLY valid JSON array:
             onInterrupted: () => {
                 console.log('⚡ Live stream interrupted by user');
                 if (head) {
-                    head.stopSpeaking();
-                    console.log('🛑 TalkingHead stopSpeaking called (interrupt)');
+                    head.streamInterrupt();
+                    console.log('🛑 TalkingHead streamInterrupt called (stops audio + lip sync)');
                 }
             },
 
