@@ -709,6 +709,7 @@ export class LiveChatController {
         this.onAmplitude = options.onAmplitude || null;  // Audio amplitude (0-1) for real-time lip sync
         this.onStreamStart = options.onStreamStart || (async () => { });  // Async callback
         this.onStreamEnd = options.onStreamEnd || (() => { });
+        this.onInterrupted = options.onInterrupted || (() => { });  // Called when user interrupts AI
     }
 
     async start() {
@@ -840,12 +841,12 @@ export class LiveChatController {
             this.client.on('interrupted', () => {
                 this.audioStreamer.stop();
                 this.isAISpeaking = false;
-                // End stream on interruption
+                // Immediately stop on interruption (not graceful end)
                 if (this.streamStarted) {
                     this.streamStarted = false;
                     this.streamReady = false;
                     this.pendingAudioChunks = [];
-                    this.onStreamEnd();
+                    this.onInterrupted();
                 }
             });
 

@@ -8658,6 +8658,14 @@ Return ONLY valid JSON array:
                 }
             },
 
+            onInterrupted: () => {
+                console.log('⚡ Live stream interrupted by user');
+                if (head) {
+                    head.stopSpeaking();
+                    console.log('🛑 TalkingHead stopSpeaking called (interrupt)');
+                }
+            },
+
             onStreamEnd: () => {
                 console.log('🛑 Live audio stream ended');
                 if (head) {
