@@ -6643,6 +6643,8 @@ let ttsPendingQueue = [];
 
 async function fetchTTSAudio(text, index) {
     const startTime = Date.now();
+    console.log(`🎙️ fetchTTSAudio called for S${index + 1}, text: "${text.substring(0, 50)}..."`);
+    console.log(`🎙️ TTS provider: ${CONFIG.tts.provider}, TTS enabled: ${CONFIG.tts.enabled}`);
 
     // Wait if we have too many concurrent requests
     while (activeTTSRequests >= MAX_CONCURRENT_TTS) {
@@ -6656,29 +6658,34 @@ async function fetchTTSAudio(text, index) {
 
         const detectedLang = detectLanguageFromText(text);
         const langConfig = TTS_LANGUAGES[detectedLang] || TTS_LANGUAGES['en'];
+        console.log(`🎙️ S${index + 1} detected language: ${detectedLang}`);
 
         let audioData = null;
 
         // Edge TTS (FREE) -> ElevenLabs (PAID) -> Google (fallback)
         if (CONFIG.tts.provider === "edge") {
+            console.log(`🎙️ S${index + 1} using Edge TTS`);
             audioData = await generateEdgeTTS(text, langConfig);
             if (!audioData) {
                 console.warn("⚠️ Edge TTS failed, trying ElevenLabs");
                 audioData = await generateElevenLabsTTS(text, langConfig);
             }
         } else if (CONFIG.tts.provider === "elevenlabs") {
+            console.log(`🎙️ S${index + 1} using ElevenLabs TTS`);
             audioData = await generateElevenLabsTTS(text, langConfig);
         } else {
+            console.log(`🎙️ S${index + 1} using Google TTS`);
             audioData = await generateGoogleTTS(text, langConfig);
         }
 
         const elapsed = Date.now() - startTime;
-        console.log(`✅ S${index + 1} TTS ready in ${elapsed}ms`);
+        console.log(`✅ S${index + 1} TTS ready in ${elapsed}ms, audioData:`, audioData ? { hasData: !!audioData.data, mimeType: audioData.mimeType } : null);
 
         return { index, audioData, text };
 
     } catch (error) {
         console.error(`❌ S${index + 1} TTS failed:`, error);
+        console.error(`❌ S${index + 1} Error details:`, error.message, error.stack);
         return { index, audioData: null, text };
     } finally {
         activeTTSRequests--;
@@ -6687,6 +6694,7 @@ async function fetchTTSAudio(text, index) {
 
 
 async function playTTSAudiosInOrder(ttsPromises) {
+    console.log("🔊 playTTSAudiosInOrder called with", ttsPromises.length, "promises");
     const totalCount = ttsPromises.length;
     const audioResults = new Array(totalCount).fill(null); // Pre-allocate array
     let resolvedCount = 0;
@@ -6711,36 +6719,49 @@ async function playTTSAudiosInOrder(ttsPromises) {
 
 
     async function playNextAudio() {
-        if (isPlaying || playbackComplete || shouldAbortPlayback) return;
+        console.log(`🔊 playNextAudio: currentPlayIndex=${currentPlayIndex}, isPlaying=${isPlaying}, playbackComplete=${playbackComplete}, shouldAbort=${shouldAbortPlayback}`);
+        if (isPlaying || playbackComplete || shouldAbortPlayback) {
+            console.log(`🔊 playNextAudio skipped: isPlaying=${isPlaying}, playbackComplete=${playbackComplete}, shouldAbort=${shouldAbortPlayback}`);
+            return;
+        }
 
         // Check if current index is ready
         if (audioResults[currentPlayIndex] !== null) {
             const result = audioResults[currentPlayIndex];
+            console.log(`🔊 S${currentPlayIndex + 1} result:`, result ? { hasAudioData: !!result.audioData, text: result.text?.substring(0, 30) } : null);
 
             if (result.audioData && !shouldAbortPlayback) {
                 isPlaying = true;
                 console.log(`▶️ Playing S${currentPlayIndex + 1}...`);
 
                 if (head) {
+                    console.log("🔊 Calling playAudioWithLipSync...");
                     await playAudioWithLipSync(result.audioData);
+                    console.log("🔊 playAudioWithLipSync completed");
                 } else {
+                    console.log("🔊 No head, calling playAudioDirect...");
                     await playAudioDirect(result.audioData);
                 }
 
                 isPlaying = false;
+            } else {
+                console.log(`🔊 S${currentPlayIndex + 1} skipped: audioData=${!!result.audioData}, shouldAbort=${shouldAbortPlayback}`);
             }
 
             currentPlayIndex++;
 
 
             if (currentPlayIndex < totalCount && !shouldAbortPlayback) {
-
+                console.log(`🔊 Moving to next audio, currentPlayIndex now ${currentPlayIndex}`);
                 playNextAudio();
             } else {
                 // All done
+                console.log(`🔊 All audios processed, finishing playback`);
                 playbackComplete = true;
                 finishPlayback();
             }
+        } else {
+            console.log(`🔊 S${currentPlayIndex + 1} not ready yet (audioResults[${currentPlayIndex}] is null)`);
         }
 
     }
@@ -6759,6 +6780,7 @@ async function playTTSAudiosInOrder(ttsPromises) {
 
     ttsPromises.forEach((promise, index) => {
         promise.then(result => {
+            console.log(`🔊 Promise ${index} resolved:`, result ? { index: result.index, hasAudioData: !!result.audioData } : null);
             audioResults[result.index] = result;
             resolvedCount++;
 
@@ -7396,9 +7418,18 @@ function arrayBufferToBase64(buffer) {
 
 
 async function playAudioWithLipSync(audioData) {
+    console.log("🔊 playAudioWithLipSync called");
+    console.log("🔊 audioData:", audioData ? { hasData: !!audioData.data, mimeType: audioData.mimeType, dataLength: audioData.data?.length } : null);
+    console.log("🔊 head available:", !!head);
+
     if (!head) {
         console.log("⚠️ No head avatar, playing direct audio");
         playAudioDirect(audioData);
+        return;
+    }
+
+    if (!audioData || !audioData.data) {
+        console.error("❌ No audio data provided to playAudioWithLipSync");
         return;
     }
 
@@ -7411,13 +7442,25 @@ async function playAudioWithLipSync(audioData) {
         for (let i = 0; i < binaryString.length; i++) {
             bytes[i] = binaryString.charCodeAt(i);
         }
+        console.log("🔊 Audio bytes length:", bytes.length);
 
+        // Get or create audio context
+        let audioContext = head.audioCtx;
+        if (!audioContext) {
+            console.log("🔊 Creating new AudioContext (head.audioCtx was null)");
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
 
-        const audioContext = head.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        // CRITICAL: Resume audio context if suspended (browser autoplay policy)
+        if (audioContext.state === 'suspended') {
+            console.log("🔊 AudioContext was suspended, resuming...");
+            await audioContext.resume();
+            console.log("🔊 AudioContext resumed, state:", audioContext.state);
+        }
+        console.log("🔊 AudioContext state:", audioContext.state);
+
         const audioBuffer = await audioContext.decodeAudioData(bytes.buffer.slice(0));
-
-        console.log("🎤 Audio decoded:", audioBuffer.duration, "seconds");
-
+        console.log("🎤 Audio decoded:", audioBuffer.duration, "seconds, channels:", audioBuffer.numberOfChannels, "sampleRate:", audioBuffer.sampleRate);
 
         // This creates basic mouth movement synced to audio
         const duration = audioBuffer.duration * 1000;
@@ -7432,7 +7475,6 @@ async function playAudioWithLipSync(audioData) {
             wdurations.push(150);
         }
 
-
         const talkingHeadAudio = {
             audio: audioBuffer,
             words: words,
@@ -7440,18 +7482,24 @@ async function playAudioWithLipSync(audioData) {
             wdurations: wdurations
         };
 
-
+        console.log("🔊 Calling head.speakAudio with", wordCount, "word markers");
         head.speakAudio(talkingHeadAudio, { lipsyncLang: 'en' });
-        console.log("✅ Lip-sync playback started");
+        console.log("✅ Lip-sync playback started, waiting", duration + 500, "ms");
 
         // Wait for audio to finish
         return new Promise((resolve) => {
-            setTimeout(resolve, duration + 500);
+            setTimeout(() => {
+                console.log("🔊 Audio playback timeout completed");
+                resolve();
+            }, duration + 500);
         });
 
     } catch (error) {
         console.error("❌ Lip-sync playback error:", error);
+        console.error("❌ Error stack:", error.stack);
 
+        // Try fallback
+        console.log("🔊 Trying fallback playAudioWithAnimation...");
         playAudioWithAnimation(audioData);
     }
 }
@@ -8315,15 +8363,15 @@ Adapt your teaching style and examples to match this student's level and cultura
             // Handle tool calls from the AI
             onToolCall: async (toolCall) => {
                 console.log('🔧 Tool call received:', toolCall);
-                
+
                 const responses = [];
-                
+
                 for (const call of toolCall.functionCalls || []) {
                     const { name, args, id } = call;
                     console.log(`🔧 Executing tool: ${name}`, args);
-                    
+
                     let result = {};
-                    
+
                     try {
                         switch (name) {
                             case 'generate_quiz':
@@ -8331,9 +8379,9 @@ Adapt your teaching style and examples to match this student's level and cultura
                                 const topic = args.topic || 'general knowledge';
                                 const numQ = Math.min(10, Math.max(1, args.num_questions || 5));
                                 const diff = args.difficulty || 'medium';
-                                
+
                                 addMessageToChat(`📝 Creating ${numQ} quiz questions on **${topic}**...`, "system");
-                                
+
                                 try {
                                     await quizEngine.generateQuiz(
                                         async (prompt) => {
@@ -8350,7 +8398,7 @@ Adapt your teaching style and examples to match this student's level and cultura
                                         numQ,
                                         diff
                                     );
-                                    
+
                                     // Setup quiz overlay
                                     quizOverlayState = {
                                         subject: topic,
@@ -8361,9 +8409,9 @@ Adapt your teaching style and examples to match this student's level and cultura
                                         questions: quizEngine.currentQuiz.questions,
                                         startTime: new Date()
                                     };
-                                    
+
                                     showQuizOverlay();
-                                    
+
                                     result = {
                                         success: true,
                                         message: `Quiz created with ${numQ} questions on ${topic}. The quiz is now displayed on screen for the student to answer.`,
@@ -8375,12 +8423,12 @@ Adapt your teaching style and examples to match this student's level and cultura
                                     result = { success: false, error: 'Failed to generate quiz. Please try again.' };
                                 }
                                 break;
-                                
+
                             case 'show_student_progress':
                                 // Get student progress
                                 const profile = loadStudentProfile();
                                 const stats = progressTracker.getStatistics();
-                                
+
                                 result = {
                                     success: true,
                                     student_name: profile?.studentName || 'Student',
@@ -8391,22 +8439,22 @@ Adapt your teaching style and examples to match this student's level and cultura
                                     average_score: stats?.averageScore || 0,
                                     learning_streak: stats?.currentStreak || 0
                                 };
-                                
+
                                 addMessageToChat(`📊 **Your Progress:**\n- Topics Mastered: ${result.topics_mastered}\n- Quizzes Completed: ${result.total_quizzes}\n- Average Score: ${result.average_score}%`, "teacher");
                                 break;
-                                
+
                             case 'generate_flashcards':
                                 const flashTopic = args.topic || 'general';
                                 const flashCount = Math.min(10, Math.max(3, args.count || 5));
-                                
+
                                 addMessageToChat(`🃏 Creating ${flashCount} flashcards on **${flashTopic}**...`, "system");
-                                
+
                                 // Generate flashcards via AI
                                 try {
                                     const flashPrompt = `Generate ${flashCount} flashcards about "${flashTopic}".
 Return ONLY valid JSON array:
 [{"front": "Question/Term", "back": "Answer/Definition"}]`;
-                                    
+
                                     const flashBody = {
                                         contents: [{ role: "user", parts: [{ text: flashPrompt }] }],
                                         generationConfig: buildGenerationConfig('chat')
@@ -8416,37 +8464,37 @@ Return ONLY valid JSON array:
                                     const flashText = flashData.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
                                     const flashMatch = flashText.match(/\[[\s\S]*\]/);
                                     const flashcards = flashMatch ? JSON.parse(flashMatch[0]) : [];
-                                    
+
                                     // Display flashcards in chat
                                     let flashHtml = `🃏 **Flashcards: ${flashTopic}**\n\n`;
                                     flashcards.forEach((card, i) => {
-                                        flashHtml += `**${i+1}. ${card.front}**\n→ ${card.back}\n\n`;
+                                        flashHtml += `**${i + 1}. ${card.front}**\n→ ${card.back}\n\n`;
                                     });
                                     addMessageToChat(flashHtml, "teacher");
-                                    
-                                    result = { 
-                                        success: true, 
+
+                                    result = {
+                                        success: true,
                                         message: `Created ${flashcards.length} flashcards on ${flashTopic}`,
-                                        flashcards: flashcards 
+                                        flashcards: flashcards
                                     };
                                 } catch (flashError) {
                                     console.error('Flashcard generation error:', flashError);
                                     result = { success: false, error: 'Failed to generate flashcards' };
                                 }
                                 break;
-                                
+
                             case 'generate_image':
                                 const imagePromptText = args.prompt || 'educational diagram';
                                 const imageStyle = args.style || 'diagram';
-                                
+
                                 addMessageToChat(`🎨 Creating ${imageStyle} of **${imagePromptText}**...`, "system");
-                                
+
                                 try {
                                     // Use existing generateEducationalImage function
                                     const imageResult = await generateEducationalImage(
                                         `${imageStyle} of ${imagePromptText}. Make it educational, clear, and easy for students to understand.`
                                     );
-                                    
+
                                     if (imageResult.success && imageResult.imageData) {
                                         // Display the image in chat
                                         const imageHtml = `
@@ -8458,7 +8506,7 @@ Return ONLY valid JSON array:
                                             </div>
                                         `;
                                         addMessageToChat(imageHtml, "teacher", true);
-                                        
+
                                         result = {
                                             success: true,
                                             message: `Image created successfully! The ${imageStyle} of "${imagePromptText}" is now displayed on screen for the student.`
@@ -8474,7 +8522,7 @@ Return ONLY valid JSON array:
                                     result = { success: false, error: 'Failed to generate image: ' + imageError.message };
                                 }
                                 break;
-                                
+
                             default:
                                 result = { success: false, error: `Unknown tool: ${name}` };
                         }
@@ -8482,14 +8530,14 @@ Return ONLY valid JSON array:
                         console.error(`Tool ${name} error:`, toolError);
                         result = { success: false, error: toolError.message };
                     }
-                    
+
                     responses.push({
                         id: id,
                         name: name,
                         response: { output: result }
                     });
                 }
-                
+
                 // Send tool responses back to the AI
                 if (liveChatController && responses.length > 0) {
                     liveChatController.sendToolResponse(responses);
@@ -8643,17 +8691,18 @@ Return ONLY valid JSON array:
                     console.log('🎤 User transcript:', text, 'complete:', isComplete);
 
                     if (!isComplete) {
-                        // Partial transcript - accumulate but also show immediately
+                        // Partial transcript - accumulate and show immediately
                         const prevPartial = window.liveUserPartialTranscript || '';
                         window.liveUserPartialTranscript = prevPartial + text;
-                        
+
                         // Update or create the temporary user message immediately
-                        const existingPartial = document.getElementById('live-user-partial');
+                        let existingPartial = document.getElementById('live-user-partial');
                         if (existingPartial) {
-                            existingPartial.querySelector('.message-content').textContent = window.liveUserPartialTranscript;
+                            const contentEl = existingPartial.querySelector('.message-content');
+                            if (contentEl) contentEl.textContent = window.liveUserPartialTranscript;
                         } else {
-                            // Create new partial message immediately
-                            const chatContainer = document.getElementById('chat-container') || document.querySelector('.chat-messages');
+                            // Create new partial message immediately - use correct ID
+                            const chatContainer = document.getElementById('chat-messages');
                             if (chatContainer) {
                                 const partialDiv = document.createElement('div');
                                 partialDiv.id = 'live-user-partial';
@@ -8661,6 +8710,9 @@ Return ONLY valid JSON array:
                                 partialDiv.innerHTML = `<div class="message-content">${window.liveUserPartialTranscript}</div>`;
                                 chatContainer.appendChild(partialDiv);
                                 chatContainer.scrollTop = chatContainer.scrollHeight;
+                                console.log('✅ Created live user partial message');
+                            } else {
+                                console.error('❌ chat-messages container not found');
                             }
                         }
                     } else {
@@ -8697,6 +8749,10 @@ Return ONLY valid JSON array:
 
         // Start the Live session
         await liveChatController.start();
+
+        // CRITICAL: Resume audio context (browser autoplay policy requires user interaction)
+        liveChatController.resumeAudio();
+        console.log('🔊 Audio context resumed for Live session');
 
     } catch (error) {
         console.error('Failed to start Live session:', error);

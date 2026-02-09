@@ -182,8 +182,16 @@ export class LiveAudioStreamer {
     addPCM16(chunk) {
         // CRITICAL: Resume AudioContext if suspended (browser autoplay policy)
         if (this.audioContext && this.audioContext.state === 'suspended') {
+            console.log('🔊 AudioContext suspended, resuming...');
             this.audioContext.resume();
         }
+
+        if (!this.audioContext) {
+            console.error('❌ AudioContext not initialized!');
+            return;
+        }
+
+        console.log('🔊 addPCM16 called, chunk size:', chunk.length, 'context state:', this.audioContext.state);
 
         // Handle offset if chunk is a view into a larger buffer
         const chunkBuffer = chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength);
@@ -259,8 +267,15 @@ export class LiveAudioStreamer {
     }
 
     resume() {
-        if (this.audioContext && this.audioContext.state === 'suspended') {
-            this.audioContext.resume();
+        if (this.audioContext) {
+            console.log('🔊 resume() called, AudioContext state:', this.audioContext.state);
+            if (this.audioContext.state === 'suspended') {
+                this.audioContext.resume().then(() => {
+                    console.log('🔊 AudioContext resumed successfully, new state:', this.audioContext.state);
+                });
+            }
+        } else {
+            console.error('❌ resume() called but AudioContext is null!');
         }
     }
 }
@@ -648,6 +663,7 @@ export class LiveChatController {
 
             this.client.on('audio', async (data) => {
                 this.isAISpeaking = true;
+                console.log('🎵 Audio chunk received, size:', data.byteLength || data.length);
 
                 // Start stream on first audio chunk (wait for it to initialize)
                 if (!this.streamStarted) {
