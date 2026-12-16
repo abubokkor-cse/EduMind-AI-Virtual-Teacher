@@ -5,24 +5,26 @@
  */
 
 // Audio processing utilities
-function arrayBufferToBase64(buffer) {
+export function arrayBufferToBase64(buffer) {
     let binary = '';
     const bytes = new Uint8Array(buffer);
     const len = bytes.byteLength;
     for (let i = 0; i < len; i++) {
         binary += String.fromCharCode(bytes[i]);
     }
-    return window.btoa(binary);
+    return globalThis.btoa(binary);
 }
 
-function base64ToArrayBuffer(base64) {
-    const binaryString = window.atob(base64);
+export function base64ToArrayBuffer(base64) {
+    const binaryString = globalThis.atob(base64);
     const bytes = new Uint8Array(binaryString.length);
     for (let i = 0; i < binaryString.length; i++) {
         bytes[i] = binaryString.charCodeAt(i);
     }
     return bytes.buffer;
 }
+
+const _utf8Decoder = new TextDecoder();
 
 // Simple EventEmitter implementation
 class EventEmitter {
@@ -402,6 +404,9 @@ export class GeminiLiveClient extends EventEmitter {
         return new Promise((resolve, reject) => {
             try {
                 this.ws = new WebSocket(wsUrl);
+                // Prefer ArrayBuffer frames over Blob to avoid intermittent
+                // Safari/WebKit Blob.text() NotReadableError during long voice sessions.
+                this.ws.binaryType = 'arraybuffer';
 
                 // Store resolve/reject for use in handleMessage
                 this._connectResolve = resolve;
@@ -452,9 +457,11 @@ Be warm, explain simply, keep responses concise.`
 
                 this.ws.onmessage = async (event) => {
                     try {
-                        // Handle both Blob and text messages
+                        // Handle ArrayBuffer, Blob, and text frames safely
                         let text;
-                        if (event.data instanceof Blob) {
+                        if (event.data instanceof ArrayBuffer) {
+                            text = _utf8Decoder.decode(new Uint8Array(event.data));
+                        } else if (typeof Blob !== 'undefined' && event.data instanceof Blob) {
                             text = await event.data.text();
                         } else {
                             text = event.data;
@@ -520,24 +527,8 @@ Be warm, explain simply, keep responses concise.`
                 return;
             }
 
-            // Turn complete
-            if (content.turnComplete) {
-                console.log('✅ Turn complete');
-                this.emit('turncomplete');
-
-                // Emit user transcript FIRST (user spoke before AI responded)
-                if (this.userTranscript) {
-                    this.emit('usertranscript', this.userTranscript);
-                    this.userTranscript = '';
-                }
-                // Then emit AI transcript
-                if (this.currentTranscript) {
-                    this.emit('aitranscript', this.currentTranscript);
-                    this.currentTranscript = '';
-                }
-                return;
-            }
-
+            // Process content fields BEFORE turnComplete because Gemini Live
+            // can bundle transcriptions/audio with turnComplete on one message.
             // Input transcription (what user said)
             if (content.inputTranscription && content.inputTranscription.text) {
                 console.log('🎤 User said:', content.inputTranscription.text);
@@ -567,6 +558,24 @@ Be warm, explain simply, keep responses concise.`
                     // Skip model thinking text - we use outputTranscription instead for clean speech text
                     // if (part.text) { ... } - deliberately removed to avoid showing "Crafting Bengali Response" etc.
                 }
+            }
+
+            // Turn complete (handled after bundled content/transcriptions)
+            if (content.turnComplete) {
+                console.log('✅ Turn complete');
+                this.emit('turncomplete');
+
+                // Emit user transcript FIRST (user spoke before AI responded)
+                if (this.userTranscript) {
+                    this.emit('usertranscript', this.userTranscript);
+                    this.userTranscript = '';
+                }
+                // Then emit AI transcript
+                if (this.currentTranscript) {
+                    this.emit('aitranscript', this.currentTranscript);
+                    this.currentTranscript = '';
+                }
+                return;
             }
         }
 
